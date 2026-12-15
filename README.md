@@ -2,7 +2,7 @@
 
 > AI-assisted reconciliation, matching and exception review for X12 834 enrollment files, with a human in control of every change that matters.
 
-![Status](https://img.shields.io/badge/status-working%20prototype-blue) ![Data](https://img.shields.io/badge/data-100%25%20synthetic-green) ![Stack](https://img.shields.io/badge/stack-vanilla%20HTML%2FJS-lightgrey) !
+![Status](https://img.shields.io/badge/status-working%20prototype-blue) ![Data](https://img.shields.io/badge/data-100%25%20synthetic-green) ![Stack](https://img.shields.io/badge/stack-vanilla%20HTML%2FJS-lightgrey) 
 
 ![Reconciliation Queue](docs/images/03-reconciliation-queue.png)
 
