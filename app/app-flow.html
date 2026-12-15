@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>How the Whole App Works — Full Flow &amp; Master Flowchart</title>
+<style>
+  :root{
+    --ink:#1c2430; --ink-dim:#5b6472; --ink-mute:#8b93a1;
+    --border:#d7dae0; --bg:#f2f3f5; --surface:#ffffff;
+    --blue:#215d8f; --blue-bg:#eaf1fb; --blue-border:#cfe0f7;
+    --green:#1c7a3f; --green-bg:#eaf6ee; --green-border:#cdeed8;
+    --amber:#8a4a1e; --amber-bg:#fdf0ea; --amber-border:#f4dccc;
+    --purple:#6a3d9a; --purple-bg:#f2eafc; --purple-border:#ddc7f5;
+    --gold:#9c6f00; --gold-bg:#fff8e8; --gold-border:#f0dfa0;
+    --red:#9c2b23; --red-bg:#fdeceb; --red-border:#f3b7b0;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; padding:0 0 60px; background:var(--bg);
+    font-family:-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink);
+  }
+  .wrap{ max-width:1060px; margin:0 auto; }
+  h1{ font-size:23px; font-weight:800; margin:0 0 6px; }
+  .sub{ font-size:13.5px; color:var(--ink-dim); line-height:1.6; margin:0 0 16px; max-width:820px; }
+  h2.sec{ font-size:15px; font-weight:800; margin:34px 0 12px; padding-top:6px; border-top:1px solid var(--border); }
+  h3.subsec{ font-size:13px; font-weight:800; margin:22px 0 8px; }
+  .updated-tag{ display:inline-block; font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.3px; color:var(--gold); background:var(--gold-bg); border:1px solid var(--gold-border); border-radius:5px; padding:2px 7px; margin-left:8px; vertical-align:middle; }
+  .legend{ display:flex; gap:16px; flex-wrap:wrap; margin-bottom:8px; font-size:12px; color:var(--ink-dim); }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .dot{ width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .dot.amber{ background:#c98a3a; } .dot.green{ background:var(--green); } .dot.blue{ background:var(--blue); } .dot.purple{ background:var(--purple); } .dot.gold{ background:var(--gold); } .dot.red{ background:var(--red); }
+
+  .stat-row{ display:flex; gap:10px; flex-wrap:wrap; margin:0 0 22px; }
+  .stat-chip{ background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:8px 13px; font-size:11.5px; color:var(--ink-dim); }
+  .stat-chip b{ color:var(--ink); font-size:13px; }
+
+  .pipeline{ display:flex; gap:0; margin:14px 0 8px; overflow-x:auto; }
+  .stage{
+    flex:1; min-width:150px; background:var(--surface); border:1px solid var(--border);
+    border-right:none; padding:12px 12px 11px; position:relative;
+  }
+  .stage:last-child{ border-right:1px solid var(--border); }
+  .stage:not(:last-child)::after{
+    content:"\2192"; position:absolute; right:-11px; top:50%; transform:translateY(-50%);
+    color:var(--ink-mute); font-size:15px; z-index:2; background:var(--bg); width:20px; text-align:center;
+  }
+  .stage .tag{ font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.3px; margin-bottom:5px; }
+  .stage .tag.sim{ color:var(--amber); } .stage .tag.real{ color:var(--green); }
+  .stage h4{ font-size:12.5px; margin:0 0 5px; }
+  .stage p{ font-size:10.8px; color:var(--ink-dim); line-height:1.45; margin:0; }
+
+  .flow-box{
+    background:var(--surface); border:1px solid var(--border); border-radius:9px;
+    padding:13px 16px; font-size:13px; line-height:1.55; margin:0 auto; max-width:680px;
+  }
+  .flow-box.agent{ border-color:var(--blue-border); background:var(--blue-bg); }
+  .flow-box.manual{ border-color:var(--purple-border); background:var(--purple-bg); }
+  .flow-box.gate{ border-style:dashed; }
+  .flow-box.auto{ border-color:var(--green-border); background:var(--green-bg); }
+  .flow-box.risk{ border-color:var(--gold-border); background:var(--gold-bg); }
+  .flow-box b.tag-inline{
+    display:inline-block; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.3px;
+    padding:2px 7px; border-radius:4px; margin-bottom:6px;
+  }
+  .tag-inline.agent-t{ color:var(--blue); background:#dbe9fa; }
+  .tag-inline.manual-t{ color:var(--purple); background:#ecdcf9; }
+  .tag-inline.gold-t{ color:var(--gold); background:#f8ecc8; }
+  .tag-inline.green-t{ color:var(--green); background:#d7f0e0; }
+  .tag-inline.red-t{ color:var(--red); background:#f9d9d6; }
+
+  .arrow-row{ display:flex; justify-content:center; padding:4px 0; }
+  .arrow-row span{ color:var(--ink-mute); font-size:18px; }
+  .arrow-row.small span{ font-size:14px; }
+
+  .fork{ display:flex; gap:16px; margin:6px 0; }
+  .fork-col{ flex:1; }
+  .fork-col .flow-box{ max-width:none; }
+  .col-label{ text-align:center; font-size:11.5px; font-weight:800; margin-bottom:8px; padding:5px; border-radius:6px; }
+  .col-label.full{ color:var(--blue); background:var(--blue-bg); border:1px solid var(--blue-border); }
+  .col-label.guided{ color:var(--purple); background:var(--purple-bg); border:1px solid var(--purple-border); }
+
+  .cat-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:10px 0 4px; }
+  .cat{ font-size:11px; padding:7px 9px; border-radius:6px; border:1px solid; text-align:center; font-weight:700; }
+  .cat.autop{ background:var(--green-bg); border-color:var(--green-border); color:var(--green); }
+  .cat.manual{ background:var(--purple-bg); border-color:var(--purple-border); color:var(--purple); }
+  .cat.dq{ background:var(--red-bg); border-color:var(--red-border); color:var(--red); }
+
+  .tier-cascade{ display:flex; gap:0; margin:12px 0 4px; overflow-x:auto; }
+  .tier-box{ flex:1; min-width:150px; border:1px solid; border-right:none; padding:11px 12px; }
+  .tier-box:last-child{ border-right:1px solid; }
+  .tier-box .tlabel{ font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.3px; margin-bottom:5px; }
+  .tier-box h5{ font-size:12px; margin:0 0 4px; }
+  .tier-box p{ font-size:10.5px; color:var(--ink-dim); line-height:1.45; margin:0; }
+  .tier-1a{ background:var(--green-bg); border-color:var(--green-border); }
+  .tier-1a .tlabel{ color:var(--green); }
+  .tier-1b{ background:var(--green-bg); border-color:var(--green-border); }
+  .tier-1b .tlabel{ color:var(--green); }
+  .tier-2{ background:var(--amber-bg); border-color:var(--amber-border); }
+  .tier-2 .tlabel{ color:var(--amber); }
+  .tier-3{ background:var(--purple-bg); border-color:var(--purple-border); }
+  .tier-3 .tlabel{ color:var(--purple); }
+
+  /* ===== Per-tier detailed flowchart ===== */
+  .tier-detail{ border:1px solid; border-radius:10px; padding:16px 18px; margin:14px 0; }
+  .tier-detail.t-gate{ background:var(--red-bg); border-color:var(--red-border); }
+  .tier-detail.t-1a, .tier-detail.t-1b{ background:var(--green-bg); border-color:var(--green-border); }
+  .tier-detail.t-2{ background:var(--amber-bg); border-color:var(--amber-border); }
+  .tier-detail.t-3{ background:var(--purple-bg); border-color:var(--purple-border); }
+  .tier-detail .td-head{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .tier-detail .td-badge{ font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.4px; padding:3px 9px; border-radius:5px; background:rgba(255,255,255,.65); }
+  .tier-detail .td-title{ font-size:13.5px; font-weight:800; }
+  .tier-detail .td-steps{ display:flex; flex-direction:column; gap:0; }
+  .td-step{ display:flex; gap:10px; align-items:flex-start; padding:6px 0; }
+  .td-step .td-num{ flex:0 0 auto; width:20px; height:20px; border-radius:50%; background:#fff; border:1.5px solid currentColor; display:flex; align-items:center; justify-content:center; font-size:10.5px; font-weight:800; }
+  .td-step .td-text{ font-size:12.3px; line-height:1.55; color:var(--ink); padding-top:1px; }
+  .td-step .td-text b{ font-weight:700; }
+  .td-branch{ margin:6px 0 2px 30px; display:flex; flex-direction:column; gap:6px; }
+  .td-outcome{ display:flex; gap:8px; align-items:center; font-size:11.8px; background:#fff; border:1px solid var(--border); border-radius:7px; padding:7px 11px; }
+  .td-outcome .arrow-mini{ color:var(--ink-mute); font-weight:800; }
+  .td-outcome.go-next{ border-style:dashed; color:var(--ink-dim); }
+  .td-outcome.land{ font-weight:700; }
+  .td-note{ font-size:11px; color:var(--ink-dim); margin-top:10px; padding-top:8px; border-top:1px dashed rgba(0,0,0,.08); line-height:1.5; }
+
+  .tier-arrow-down{ display:flex; justify-content:center; align-items:center; gap:6px; padding:2px 0 6px; color:var(--ink-mute); font-size:11px; font-weight:700; }
+  .tier-arrow-down span.arrowhead{ font-size:16px; }
+
+  /* ===== Category detail cards ===== */
+  .category-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:14px 0; }
+  .category-card{ border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--surface); }
+  .cc-head{ padding:9px 13px; font-size:12.5px; font-weight:800; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .cc-head .cc-range{ font-size:10px; font-weight:800; background:rgba(255,255,255,.55); padding:2px 7px; border-radius:5px; white-space:nowrap; }
+  .cc-body{ padding:11px 13px 13px; }
+  .cc-body p{ font-size:11.8px; line-height:1.55; color:var(--ink-dim); margin:0 0 8px; }
+  .cc-body p:last-child{ margin-bottom:0; }
+  .cc-body .cc-label{ font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.3px; color:var(--ink-mute); margin-bottom:2px; }
+  .cc-foot{ display:flex; gap:8px; padding:8px 13px; border-top:1px solid var(--border); background:#fbfbfa; }
+  .cc-foot .cc-mode{ flex:1; font-size:10.8px; line-height:1.45; }
+  .cc-foot .cc-mode b{ display:block; font-size:9.5px; text-transform:uppercase; letter-spacing:.3px; margin-bottom:2px; }
+  .cc-autop .cc-head{ background:var(--green-bg); color:var(--green); }
+  .cc-manual .cc-head{ background:var(--purple-bg); color:var(--purple); }
+  .cc-amber .cc-head{ background:var(--amber-bg); color:var(--amber); }
+  .cc-dq .cc-head{ background:var(--red-bg); color:var(--red); }
+
+  .changetype-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0 4px; }
+  .ct{ font-size:10.5px; padding:7px 9px; border-radius:6px; border:1px solid; text-align:center; font-weight:700; }
+  .ct.new{ background:var(--green-bg); border-color:var(--green-border); color:var(--green); }
+  .ct.rejoin{ background:var(--blue-bg); border-color:var(--blue-border); color:var(--blue); }
+  .ct.demo{ background:var(--amber-bg); border-color:var(--amber-border); color:var(--amber); }
+  .ct.cob{ background:var(--purple-bg); border-color:var(--purple-border); color:var(--purple); }
+  .ct.pcp{ background:var(--gold-bg); border-color:var(--gold-border); color:var(--gold); }
+  .ct.noop{ background:#eef0f3; border-color:var(--border); color:var(--ink-dim); }
+
+  .trail-row{ display:flex; align-items:stretch; gap:10px; margin:12px 0 6px; flex-wrap:wrap; }
+  .trail-box{ flex:1; min-width:220px; border-radius:8px; padding:11px 13px; border:1px solid; }
+  .trail-box.proposer{ background:var(--blue-bg); border-color:var(--blue-border); }
+  .trail-box.checker{ background:var(--green-bg); border-color:var(--green-border); }
+  .trail-box.checker.ai{ background:var(--gold-bg); border-color:var(--gold-border); }
+  .trail-box .tl{ font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.3px; margin-bottom:4px; }
+  .trail-box.proposer .tl{ color:var(--blue); }
+  .trail-box.checker .tl{ color:var(--green); }
+  .trail-box.checker.ai .tl{ color:var(--gold); }
+  .trail-box p{ font-size:11px; color:var(--ink-dim); line-height:1.5; margin:0; }
+  .trail-arrow{ display:flex; align-items:center; justify-content:center; color:var(--ink-mute); font-size:16px; padding:0 2px; }
+
+  .mcp-wrap{ display:flex; flex-direction:column; align-items:center; gap:0; margin:14px 0 6px; }
+  .mcp-agents{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; width:100%; }
+  .mcp-agent{ flex:1; min-width:130px; border-radius:8px; padding:8px 10px; text-align:center; border:1px solid; }
+  .mcp-agent .al{ font-size:9px; font-weight:800; text-transform:uppercase; letter-spacing:.3px; }
+  .mcp-agent .an{ font-size:11px; font-weight:700; margin-top:2px; }
+  .mcp-hub{ background:var(--ink); color:#fff; border-radius:9px; padding:12px 24px; text-align:center; margin:4px 0; }
+  .mcp-hub .ml{ font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:#9fd3b0; }
+  .mcp-hub .mn{ font-size:14px; font-weight:800; }
+  .mcp-hub .ms{ font-size:10.5px; color:#c3c2b7; margin-top:2px; }
+  .mcp-paths{ display:flex; gap:14px; width:100%; max-width:520px; justify-content:center; margin-top:4px; }
+  .mcp-path{ flex:1; border-radius:8px; padding:9px 12px; border:1px solid; }
+  .mcp-path .pl{ font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.3px; margin-bottom:3px; }
+  .mcp-path p{ font-size:10.5px; color:var(--ink-dim); margin:0; line-height:1.4; }
+
+  .score-table{ width:100%; border-collapse:collapse; font-size:11.5px; margin:10px 0; }
+  .score-table th, .score-table td{ border:1px solid var(--border); padding:7px 10px; text-align:left; vertical-align:top; }
+  .score-table th{ background:#f3f3ef; font-size:10px; text-transform:uppercase; letter-spacing:.3px; color:var(--ink-dim); }
+  .score-table td b{ color:var(--ink); }
+
+  .three-badges{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:12px 0; }
+  .tb-item{ background:var(--surface); border:1px solid var(--border); border-radius:9px; padding:11px 13px; }
+  .tb-item b{ display:block; font-size:12px; margin-bottom:4px; }
+  .tb-item p{ font-size:11px; color:var(--ink-dim); line-height:1.5; margin:0; }
+
+  .callout{
+    background:#fffaf0; border:1px solid #f0dfc0; border-radius:9px; padding:12px 15px;
+    font-size:12.5px; line-height:1.6; margin-top:16px;
+  }
+  .callout b{ color:#8a5a00; }
+  .callout.control{ background:#f2eafc; border-color:#ddc7f5; }
+  .callout.control b{ color:#6a3d9a; }
+  .callout.fixnote{ background:#fdeceb; border-color:#f3b7b0; }
+  .callout.fixnote b{ color:#9c2b23; }
+  .callout.distinguish{ background:#eaf1fb; border-color:#cfe0f7; }
+  .callout.distinguish b{ color:#215d8f; }
+  .new-tag{ display:inline-block; font-size:9.5px; font-weight:800; text-transform:uppercase; letter-spacing:.3px; color:var(--green); background:var(--green-bg); border:1px solid var(--green-border); border-radius:5px; padding:2px 7px; margin-left:8px; vertical-align:middle; }
+  .whatsnew{ background:var(--surface); border:1px solid var(--green-border); border-left:4px solid var(--green); border-radius:9px; padding:14px 18px; margin:0 0 10px; }
+  .whatsnew h3{ font-size:13.5px; margin:0 0 8px; color:var(--green); }
+  .whatsnew table{ width:100%; border-collapse:collapse; font-size:11.8px; }
+  .whatsnew td{ border-top:1px solid var(--border); padding:7px 8px; vertical-align:top; line-height:1.5; color:var(--ink-dim); }
+  .whatsnew td:first-child{ font-weight:800; color:var(--ink); width:230px; }
+  .stg-flow{ display:flex; align-items:stretch; gap:4px; flex-wrap:wrap; margin:12px 0 6px; }
+  .stg-step{ flex:1 1 130px; border-radius:8px; padding:9px 11px; border:1px solid var(--blue-border); background:var(--blue-bg); }
+  .stg-step .t{ font-size:11.5px; font-weight:800; color:var(--blue); }
+  .stg-step .m{ font-size:10.5px; color:var(--ink); margin-top:3px; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .stg-step .d{ font-size:10px; color:var(--ink-mute); margin-top:3px; line-height:1.4; }
+  .stg-step.raw{ background:var(--amber-bg); border-color:var(--amber-border); } .stg-step.raw .t{ color:var(--amber); }
+  .stg-step.stg{ background:var(--green-bg); border:2px solid var(--green); } .stg-step.stg .t{ color:var(--green); }
+  .stg-step.match{ background:var(--purple-bg); border-color:var(--purple-border); } .stg-step.match .t{ color:var(--purple); }
+  .stg-step.hs{ background:#eef0f3; border-color:var(--border); } .stg-step.hs .t{ color:var(--ink); }
+  .stg-arrow{ align-self:center; color:var(--ink-mute); font-size:16px; }
+  .mini-mock{ background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:11.5px; }
+  .mini-mock .cin{ font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; letter-spacing:1px; }
+  .mini-mock mark{ background:#ffd666; color:#7a3e00; font-weight:800; border-radius:2px; padding:0 1px; }
+  .strip{ display:grid; grid-template-columns:repeat(24,1fr); gap:3px; margin:6px 0 2px; }
+  .strip div{ height:18px; border-radius:3px; background:#5fbf83; }
+  .strip div.gap{ background:#f0a59c; } .strip div.pre{ background:#e4e7ec; }
+  .final{
+    background:var(--surface); border:1px solid var(--border); border-radius:9px;
+    padding:13px 16px; font-size:13px; text-align:center; max-width:800px; margin:0 auto;
+  }
+
+.pg-tabs{position:sticky; top:0; z-index:50; background:#1b2a3e; display:flex; gap:6px; padding:10px 20px; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,.15);}
+.pg-tabs button{font:inherit; font-size:13px; font-weight:700; color:#c9d6e8; background:transparent; border:1px solid #3a4f6b; border-radius:7px; padding:7px 16px; cursor:pointer;}
+.pg-tabs button.on{background:#f0b429; color:#1b2a3e; border-color:#f0b429;}
+.pg[hidden]{display:none !important;}
+.fl-wrap{max-width:1340px; margin:0 auto;}
+.fl-canvas{position:relative; width:1320px; margin:18px auto 0;}
+.fl-band{position:absolute; left:0; width:1320px; border-radius:12px; border:1px solid #dfe3ea; background:#fafbfc;}
+.fl-band:nth-of-type(even){background:#f6f8fb;}
+.fl-band-h{position:absolute; left:16px; top:10px; display:flex; align-items:baseline; gap:10px; z-index:2; background:inherit; padding-right:8px; border-radius:6px;}
+.fl-band-h .num{display:inline-flex; width:24px; height:24px; border-radius:50%; background:#1b2a3e; color:#fff; font-size:12px; font-weight:800; align-items:center; justify-content:center; flex:0 0 auto;}
+.fl-band-h .tt{font-size:14.5px; font-weight:800; color:#1c2430;}
+.fl-band-h .ds{font-size:12px; color:#5b6472;}
+.fl-svg{position:absolute; left:0; top:0; pointer-events:none; z-index:1;}
+.fn{position:absolute; z-index:2; box-sizing:border-box; border-radius:9px; padding:9px 12px 10px; border:1.5px solid; background:#fff; font-size:11.4px; line-height:1.42; color:#3c4656;}
+.fn .tg{font-size:9.3px; font-weight:800; text-transform:uppercase; letter-spacing:.35px; margin-bottom:3px;}
+.fn .tt{font-size:12.6px; font-weight:800; color:#1c2430; line-height:1.3; margin-bottom:3px;}
+.fn .bd:empty{display:none;}
+.fn .mono{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.95em;}
+.fn .ex{display:block; margin-top:4px; font-size:10.6px; color:#6b7380; font-style:italic;}
+.fn .go{display:inline-flex; width:17px; height:17px; border-radius:50%; background:#1c7a3f; color:#fff; font-size:10px; font-weight:800; align-items:center; justify-content:center; font-style:normal;}
+.fn ol.fl-ol, .fn ul.fl-ul{margin:3px 0 0; padding-left:17px;} .fn li{margin:1px 0;}
+.fn table.fl-w{border-collapse:collapse; margin:3px 0 5px; width:100%;}
+.fn table.fl-w td{padding:1.5px 6px; border-bottom:1px solid #e6e9ef; font-size:11px;}
+.fn table.fl-w td:nth-child(2){font-weight:800; color:#215d8f; text-align:right; width:34px;}
+.fn table.fl-w td:nth-child(3){color:#8b93a1;}
+.k-start{background:#1b2a3e; border-color:#1b2a3e; color:#c9d6e8; border-radius:26px; text-align:center;}
+.k-start .tt{color:#fff;} .k-start .tg{color:#f0b429;}
+.k-end{background:#1b2a3e; border-color:#1b2a3e; color:#c9d6e8; text-align:center;}
+.k-end .tt{color:#fff;} .k-end .tg{color:#f0b429;}
+.k-proc{border-color:#9dbbe0;} .k-proc .tg{color:#215d8f;}
+.k-dec{background:#fff8e8; border:1.8px dashed #c9a43a;} .k-dec .tg{color:#9c6f00;} .k-dec .tg::before{content:"\25C6  ";}
+.k-auto{background:#eaf6ee; border-color:#8fd0a6;} .k-auto .tg{color:#1c7a3f;}
+.k-person{background:#f2eafc; border-color:#c6a6ec;} .k-person .tg{color:#6a3d9a;}
+.k-stop{background:#fdeceb; border-color:#eb9b92;} .k-stop .tg{color:#9c2b23;}
+.k-hold{background:#fdf0ea; border-color:#eebd9f;} .k-hold .tg{color:#8a4a1e;}
+.k-alert{background:#fff1f0; border:1.8px solid #d9534f;} .k-alert .tg{color:#b52a24;} .k-alert .tg::before{content:"\26A0  ";}
+.k-note{background:#f7f8fa; border:1.3px dashed #b8bfcb; color:#4b5463;} .k-note .tg{color:#6b7380;}
+.fl-lbl{position:absolute; z-index:3; font-size:10.4px; font-weight:800; color:#1c2430; background:#fff; border:1px solid #c9ced8; border-radius:9px; padding:1px 7px; white-space:nowrap; transform:translate(-50%,-50%);}
+.fl-lbl.y{color:#1c7a3f; border-color:#8fd0a6; background:#f2fbf5;}
+.fl-lbl.n{color:#9c2b23; border-color:#eb9b92; background:#fff6f5;}
+.fl-legend{display:flex; flex-wrap:wrap; gap:8px 16px; justify-content:center; margin:14px auto 0; font-size:11.5px; color:#5b6472; max-width:1320px;}
+.fl-legend span{display:inline-flex; align-items:center; gap:6px;}
+.fl-legend i{display:inline-block; width:22px; height:13px; border-radius:4px; border:1.5px solid;}
+.fl-ref{max-width:1320px; margin:30px auto 0;}
+.fl-ref h2{font-size:15px; font-weight:800; margin:0 0 10px;}
+.fl-ref table{width:100%; border-collapse:collapse; background:#fff; border:1px solid #d7dae0; border-radius:8px; overflow:hidden; font-size:12px;}
+.fl-ref th{background:#1b2a3e; color:#fff; text-align:left; padding:8px 10px; font-size:11px; text-transform:uppercase; letter-spacing:.3px;}
+.fl-ref td{padding:7px 10px; border-top:1px solid #e6e9ef; vertical-align:top; line-height:1.45;}
+.fl-ref td:first-child{font-weight:800; white-space:nowrap;}
+.fl-ref .note{font-size:12px; color:#5b6472; margin:10px 0 0; line-height:1.55;}
+@media print{ .pg-tabs{display:none;} .pg[hidden]{display:block !important;} }
+
+</style>
+</head>
+<body>
+<div class="pg-tabs"><button id="tab-1" class="on" onclick="showPg(1)">Page 1 &middot; How the whole app works (Steps A&ndash;M)</button><button id="tab-2" onclick="showPg(2)">Page 2 &middot; Final master flowchart &amp; matching logic</button></div>
+<div class="pg" id="pg-1"><div class="wrap" style="padding:30px 28px 0;">
+  <h1>How the Whole App Works — Full Flow</h1>
+  <p class="sub">One 834 record's complete journey, start to finish — exactly which check runs at each tier, how all 8 decision categories are defined and verified against the live demo data, where the system (the "agent") does the thinking on its own, where a second agent checks that thinking, and where a person always has to click something before anything actually changes. This is the detailed reference version of this document — every number below was checked against the Live Prototype's actual code and data, not written from memory. <b>Last updated 2026-10-05</b> for the changes made ahead of Wednesday's presentation &mdash; summarized right below, and tagged <span class="new-tag">New</span> where they appear in the flow.</p>
+
+  <div class="legend">
+    <span><span class="dot amber"></span>Simulated (not real backend yet)</span>
+    <span><span class="dot green"></span>Real automatic logic</span>
+    <span><span class="dot blue"></span>The agent — always runs, both modes</span>
+    <span><span class="dot purple"></span>Manual — a person must click</span>
+    <span><span class="dot red"></span>Never automated, in either mode</span>
+    <span><span class="dot gold"></span>Updated 2026-10-01</span>
+    <span><span class="dot green"></span>New 2026-10-05</span>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-chip"><b>8</b> decision categories</div>
+    <div class="stat-chip"><b>475</b> morning records (incl. 4 new demo scenarios)</div>
+    <div class="stat-chip"><b>5</b> tiers (Gate + 1a + 1b + 2 + 3)</div>
+    <div class="stat-chip"><b>2</b> resolution modes — Guided Review (default) &amp; Full Automation</div>
+    <div class="stat-chip"><b>+2&ndash;4</b> new live records every <b>30 s</b> on the intraday feed</div>
+    <div class="stat-chip"><b>0</b> silent member-to-member merges, ever</div>
+  </div>
+
+  <div class="whatsnew">
+    <h3>What changed on 2026-10-05 &mdash; at a glance</h3>
+    <table>
+      <tr><td>1 &middot; Tier 1b confidence fixed</td><td>REF*Q4-linked cases no longer show a misleading <b>"100%"</b>. They now show <b>&#128273; REF2/Q4 ID match</b> plus the honest demographic score (~31%), and the Identity Evidence panel lists the REF2/Q4 identifier as the match. See Step C.</td></tr>
+      <tr><td>2 &middot; Explicit Staging step</td><td>Every record is now written to its own <b>Staged Record</b> (stg_834_member) before DQ and matching. REF*Q4 is stored there as <code>refQ4LinkedId</code>, and the Tier 1b lookup reads it from staging. See Step A.</td></tr>
+      <tr><td>3 &middot; CIN Difference Analysis</td><td>Manual Review and Possible Duplicate cases whose CIN is 1&ndash;2 characters off now explain it live in the case: which character differs, what else matched, and why it is <i>not</i> auto-merged. See Step D.</td></tr>
+      <tr><td>4 &middot; Merge keeps history</td><td>Merging a duplicate into a Master Member now <b>carries over</b> the merged record's timeline (enrollments, terminations, reactivations). Overlapping coverage is flagged for an analyst, not auto-reconciled. See Step H.</td></tr>
+      <tr><td>5 &middot; Live data refresh</td><td>A simulated DHCS 834 intraday feed delivers new records every <b>30 seconds</b> (or on <b>Refresh Data</b>). Each goes through the same pipeline; Dashboard KPIs flash and show +/- deltas. See Step K.</td></tr>
+      <tr><td>6 &middot; Richer Eligibility tab</td><td>Member 360 &rarr; Eligibility now shows coverage spans, a 24-month coverage strip, continuous-coverage months, renewal due date, PCP, share of cost, other coverage and a full event history. See Step L.</td></tr>
+      <tr><td>7 &middot; Clickable family tree</td><td>In Member 360 &rarr; Family, clicking any household member opens that person's record directly &mdash; no second search. See Step L.</td></tr>
+      <tr><td>8 &middot; New "AI Governance" menu section</td><td>AI Agent Activity and MCP Sources moved out of Administration into their own <b>AI Governance</b> section in the left menu, so everything about what the agents are doing and which sources they reach sits in one place (breadcrumbs updated to match).</td></tr>
+      <tr><td>9 &middot; Gender added</td><td>Every member and incoming record now carries gender (from the 834 <code>DMG</code> segment). It is compared field-by-field and shown everywhere; it is weighted <b>0%</b> by default so no existing score changed, and the weight is editable on Matching Configuration (the health plan's Phase 2 uses Name + DOB + Gender). See Step M.</td></tr>
+      <tr><td>10 &middot; Undo merge</td><td>Every duplicate merge is reversible: undo restores the merged record and removes only what the merge added. See Step M.</td></tr>
+      <tr><td>11 &middot; Name-change &amp; twin explanations</td><td>Cases now explain a likely <b>legal name change</b> (same person) or a <b>possible twin</b> (different person, never merge). See Step M.</td></tr>
+      <tr><td>12 &middot; Approve all high-confidence</td><td>Guided Review gets a one-click, confirmed bulk approve for Auto Process + Auto Ignore only. See Step M.</td></tr>
+      <tr><td>13 &middot; Governance Scorecard</td><td>New first page under AI Governance: system vs human decisions, override rate, verification, guardrails, model &amp; rules registry, PHI controls. See Step M.</td></tr>
+      <tr><td>14 &middot; Master Member Index (ID crosswalk)</td><td>Every ID a person has legitimately had stays linked to one record; a file arriving with an old CIN or a merged-away ID links deterministically (Tier 1b). See Step M.</td></tr>
+      <tr><td>15 &middot; Eligibility span reconciliation</td><td>Overlapping coverage (e.g. after a merge) is reconciled by an analyst choosing a rule &mdash; continuous or split &mdash; reversible. See Step M.</td></tr>
+      <tr><td>16 &middot; Downstream impact alerts</td><td>Merges with overlapping coverage and retroactive terminations raise Finance &amp; Claims alerts in member-months. See Step M.</td></tr>
+      <tr><td>17 &middot; Final data-safety fixes</td><td>A field DHCS sends <b>blank</b> is treated as "not sent" and never erases a stored value (it had wiped a CIN in one demo case). "Confirm identity &amp; apply" on a Manual Review now shows and applies the field changes the reviewer chose. Explanations (CIN analysis, name change, twin) stay visible on cases Full Automation already resolved.</td></tr>
+    </table>
+  </div>
+
+  <h2 class="sec">Step A — File comes in, gets staged, and gets cleaned up<span class="new-tag">Staging added</span></h2>
+  <div class="pipeline">
+    <div class="stage"><div class="tag sim">Simulated</div><h4>1.0 Extract</h4><p>Reads the raw DHCS file. In this demo, the data already arrives readable.</p></div>
+    <div class="stage"><div class="tag sim">Simulated</div><h4>2.0 Reconcile</h4><p>Checks record counts match the source file. Shown on screen, not really computed.</p></div>
+    <div class="stage" style="background:var(--green-bg);"><div class="tag real">Real &middot; New</div><h4>2.5 Stage</h4><p>Writes each record to its own <b>Staged Record</b> (Stage ID, source file, CIN, name, DOB, address, <b>refQ4LinkedId</b>, status) &mdash; separate from the raw file row.</p></div>
+    <div class="stage"><div class="tag real">Real</div><h4>3.0 Standardize</h4><p>Cleans up name/address formatting (case, whitespace, common abbreviations like "Street"&rarr;"St"). Also checks: is this a newborn linked to its mother by address? Does it carry a REF2/Q4 linked ID?</p></div>
+  </div>
+  <p class="sub" style="margin-top:6px;">Nobody clicks anything here — this always runs by itself, for every record, no matter what mode you're in.</p>
+
+  <h3 class="subsec">Where is REF*Q4 stored before we compare to MemberMaster? <span class="new-tag">New</span></h3>
+  <div class="stg-flow">
+    <div class="stg-step raw"><div class="t">Raw 834 segment</div><div class="m">REF*Q4*HS500601~</div><div class="d">plain text in the file</div></div><div class="stg-arrow">&#10140;</div>
+    <div class="stg-step"><div class="t">Extraction</div><div class="m">Document Intelligence</div><div class="d">parses the Q4 qualifier + the ID after it</div></div><div class="stg-arrow">&#10140;</div>
+    <div class="stg-step stg"><div class="t">Staged Record</div><div class="m">refQ4LinkedId = HS-500601</div><div class="d">its own row, e.g. STG-00023 &mdash; stored here</div></div><div class="stg-arrow">&#10140;</div>
+    <div class="stg-step"><div class="t">DQ Gate</div><div class="m">validateRecord()</div><div class="d">is the record well-formed?</div></div><div class="stg-arrow">&#10140;</div>
+    <div class="stg-step match"><div class="t">Matching</div><div class="m">reads the STAGED record</div><div class="d">Tier 1b looks up refQ4LinkedId</div></div><div class="stg-arrow">&#10140;</div>
+    <div class="stg-step hs"><div class="t">MemberMaster</div><div class="m">compare &amp; apply</div><div class="d">only after all of the above</div></div>
+  </div>
+  <p class="sub" style="margin-top:6px;">On screen: <b>Extraction &amp; Reconciliation &rarr; Staging Area</b> lists every staged record carrying REF*Q4, and each REF*Q4 case shows Raw &rarr; Parsed &rarr; Staged side by side. In the prototype the staged records are held in browser memory; in production this is an Azure SQL staging table written by the extraction step. The matching step never reads the raw segment text.</p>
+
+  <h2 class="sec">Step B — Is the record even usable? (the Data Quality Gate)</h2>
+  <p class="sub" style="margin-top:-6px;">Before any matching happens at all, every incoming record is checked against six specific rules. This is real, deterministic validation code — not a placeholder. A record that fails <b>any</b> of these never reaches the member population at all; it's routed straight to <b>Data Quality Error</b> and matching is skipped entirely.</p>
+  <div class="category-grid" style="grid-template-columns:repeat(3,1fr);">
+    <div class="category-card"><div class="cc-head" style="background:var(--red-bg); color:var(--red);">1&middot; Missing name</div><div class="cc-body"><p>Both first <i>and</i> last name are blank. (Only one being blank is not a failure here — a typo'd first name with a solid last name + DOB can still be worked.)</p></div></div>
+    <div class="category-card"><div class="cc-head" style="background:var(--red-bg); color:var(--red);">2&middot; No usable identifier</div><div class="cc-body"><p>CIN is blank <i>and</i> DOB is also missing or invalid — no reliable identifier remains at all. (A blank CIN alone is fine if DOB is good; it can still be matched on name+DOB.)</p></div></div>
+    <div class="category-card"><div class="cc-head" style="background:var(--red-bg); color:var(--red);">3&middot; Invalid date of birth</div><div class="cc-body"><p>DOB is present but isn't a real calendar date in YYYY-MM-DD format (bad month, bad day, year before 1900 or after today).</p></div></div>
+    <div class="category-card"><div class="cc-head" style="background:var(--red-bg); color:var(--red);">4&middot; Invalid aid code</div><div class="cc-body"><p>Aid code is present but isn't one of the 7 recognized DHCS codes (M1, M2, M3, A1, A2, P1, P2).</p></div></div>
+    <div class="category-card"><div class="cc-head" style="background:var(--red-bg); color:var(--red);">5&middot; Invalid eligibility value</div><div class="cc-body"><p>Eligibility status is present but isn't "Active" or "Terminated" — any other value is unrecognized.</p></div></div>
+    <div class="category-card"><div class="cc-head" style="background:var(--red-bg); color:var(--red);">6&middot; Duplicate transaction</div><div class="cc-body"><p>A byte-for-byte identical record (every field, same file) was already seen once in this same file — a repeat transmission, not a real second change.</p></div></div>
+  </div>
+  <div class="arrow-row"><span>&#8595;</span></div>
+  <div class="fork">
+    <div class="fork-col">
+      <div class="col-label" style="color:var(--red); background:var(--red-bg); border:1px solid var(--red-border);">Fails any check</div>
+      <div class="flow-box manual"><b class="tag-inline manual-t">Manual &mdash; always</b><br>Goes to <b>Data Quality Exceptions</b>. In Guided Review a person opens it and clicks "Resolve" or "Escalate." In Full Automation, the system <b>escalates it automatically</b> (never silently resolves it) and leaves it open — nothing is ever guessed on bad data, in either mode.</div>
+    </div>
+    <div class="fork-col">
+      <div class="col-label full">Passes all six checks</div>
+      <div class="flow-box agent"><b class="tag-inline agent-t">Agent</b><br>Moves on to the matching cascade &mdash; Step C below.</div>
+    </div>
+  </div>
+
+  <h2 class="sec">Step C — The tier-by-tier matching cascade<span class="updated-tag">Updated</span></h2>
+  <p class="sub" style="margin-top:-6px;">A validated record is compared against the whole member population through four tiers, tried in order &mdash; each one only reached if every tier before it came back empty. This is the proposed production design described in the 2026-10-01 deck; see the note under Tier 2 for exactly how this prototype simulates it today.</p>
+  <div class="tier-cascade">
+    <div class="tier-box tier-1a"><div class="tlabel">Tier 1a &middot; Current ID</div><h5>Exact CIN match</h5><p>Straight SQL lookup on the member's current CIN. No AI &mdash; identical to the health plan's stored procedure today.</p></div>
+    <div class="tier-box tier-1b"><div class="tlabel">Tier 1b &middot; Prior ID</div><h5>REF2/Q4 reference match</h5><p>No current-CIN hit, but a REF2/Q4 prior-identifier reference in the file points straight to an existing member. Also a straight SQL lookup, just against ID history.</p></div>
+    <div class="tier-box tier-2"><div class="tlabel">Tier 2 &middot; Probabilistic</div><h5>Fuzzy Name+DOB+Address</h5><p>Reached only if 1a and 1b both found nothing. Same fallback check the health plan's procedure already runs, just scored explicitly.</p></div>
+    <div class="tier-box tier-3"><div class="tlabel">Tier 3 &middot; AI (LLM)</div><h5>Reasoning over the leftovers</h5><p>Only what every tier above missed reaches here &mdash; newborn-to-mother patterns, name variants, sibling context. The one genuinely new layer. The AI's score never auto-creates a member on its own.</p></div>
+  </div>
+
+  <h3 class="subsec">What exactly happens inside each tier &mdash; step by step</h3>
+
+  <div class="tier-detail t-gate">
+    <div class="td-head"><span class="td-badge" style="color:var(--red);">Tier 0 &middot; Data Quality Gate</span><span class="td-title">Runs before any tier below &mdash; see Step B for the 6 checks</span></div>
+    <div class="td-steps">
+      <div class="td-step"><div class="td-num" style="color:var(--red);">1</div><div class="td-text">Take the incoming record, run all <b>6 validation checks</b> from Step B.</div></div>
+      <div class="td-step"><div class="td-num" style="color:var(--red);">2</div><div class="td-text">Any check fails &rarr; <b>stop here.</b> Category = <b>Data Quality Error</b>. The record never reaches Tier 1a &mdash; no candidate scoring happens at all.</div></div>
+      <div class="td-step"><div class="td-num" style="color:var(--red);">3</div><div class="td-text">All 6 pass &rarr; continue to Tier 1a below.</div></div>
+    </div>
+  </div>
+  <div class="tier-arrow-down"><span class="arrowhead">&#8595;</span> all 6 checks passed</div>
+
+  <div class="tier-detail t-1a">
+    <div class="td-head"><span class="td-badge" style="color:var(--green);">Tier 1a &middot; Current Identifier</span><span class="td-title">Exact match on the member's current CIN</span></div>
+    <div class="td-steps">
+      <div class="td-step"><div class="td-num" style="color:var(--green);">1</div><div class="td-text">Take the incoming record's <b>CIN</b> (government-issued client identifier).</div></div>
+      <div class="td-step"><div class="td-num" style="color:var(--green);">2</div><div class="td-text">Run an exact-match SQL lookup against every MemberMaster member's <b>current</b> CIN field.</div></div>
+      <div class="td-step"><div class="td-num" style="color:var(--green);">3</div><div class="td-text">Is there an exact match?</div></div>
+    </div>
+    <div class="td-branch">
+      <div class="td-outcome land"><span class="arrow-mini">&#10003;</span> Yes, exactly one &rarr; that member is the identity. Hand off to the shared <b>field-diff &amp; categorize</b> step (Step D) &mdash; lands as Auto&#8209;Process, Auto&#8209;Ignore, Protected Field, Conflict, or (rarely, if two members somehow share a CIN) Possible Duplicate.</div>
+      <div class="td-outcome go-next"><span class="arrow-mini">&#8594;</span> No match found &mdash; fall through to Tier 1b, below.</div>
+    </div>
+    <div class="td-note">Deterministic, zero AI, zero scoring involved &mdash; this is the exact same check the health plan's stored procedure already runs today. If this hits, nothing downstream is reconsidered.</div>
+  </div>
+  <div class="tier-arrow-down"><span class="arrowhead">&#8595;</span> no current-CIN match</div>
+
+  <div class="tier-detail t-1b">
+    <div class="td-head"><span class="td-badge" style="color:var(--green);">Tier 1b &middot; Prior Identifier (REF*Q4)</span><span class="td-title">Exact match on a prior / historical ID</span></div>
+    <div class="td-steps">
+      <div class="td-step"><div class="td-num" style="color:var(--green);">1</div><div class="td-text">Only reached if Tier 1a found nothing. Check whether the incoming 834 file carries a <b>REF segment qualified Q4</b> &mdash; the X12 code meaning "this person's prior Member ID."</div></div>
+      <div class="td-step"><div class="td-num" style="color:var(--green);">2</div><div class="td-text">Is a REF*Q4 reference present on this record?</div></div>
+    </div>
+    <div class="td-branch">
+      <div class="td-outcome go-next"><span class="arrow-mini">&#8594;</span> No REF*Q4 on the file &mdash; fall through to Tier 2.</div>
+      <div class="td-outcome land" style="display:block;">
+        <div><span class="arrow-mini">&#10003;</span> Yes &mdash; run an exact-match SQL lookup against member <b>ID history</b> (not current CIN) for that referenced ID.</div>
+        <div style="margin-top:5px; padding-left:18px; font-size:11.3px; color:var(--ink-dim);">&bull; Found on MemberMaster &rarr; link to that existing member instead of creating a duplicate. Hands off to the shared field-diff step, same as Tier 1a.<br>&bull; Referenced ID doesn't exist in this population &rarr; treat as unresolved &mdash; fall through to Tier 2.</div>
+      </div>
+    </div>
+    <div class="td-note">Also deterministic, zero AI &mdash; just a lookup against ID history instead of the current ID. Raised directly by the health plan's team: this is a signal straight from the source file, not a guess from name/DOB/address similarity, so it's trusted above the fuzzy score in Tier 2. The lookup reads <code>refQ4LinkedId</code> from the <b>Staged Record</b> (Step A).</div>
+    <div class="td-note"><span class="new-tag" style="margin-left:0;">Fixed 10-05</span> <b>How a Tier 1b case shows its confidence.</b> Before, a linked REF*Q4 case displayed <b>"Match Confidence 100%"</b> next to an evidence panel showing only CIN as MATCH and everything else NO MATCH &mdash; contradictory. The 100% was an internal routing value, never a real score. Now: the Match Confidence column shows <b>&#128273; REF2/Q4 ID match &middot; Demographic score 31%</b>; the case's Identity Evidence lists <b>REF2/Q4 prior identifier &mdash; MATCH</b> on top, then the real per-field results (e.g. First name and DOB match, Last name/CIN/Address don't); and "Why this case exists" says plainly it was linked by a deterministic identifier, not a demographic confidence decision. Same routing outcome &mdash; just honest labelling.</div>
+  </div>
+  <div class="tier-arrow-down"><span class="arrowhead">&#8595;</span> no current or prior identifier matched</div>
+
+  <div class="tier-detail t-2">
+    <div class="td-head"><span class="td-badge" style="color:var(--amber);">Tier 2 &middot; Probabilistic</span><span class="td-title">Weighted fuzzy score across 5 fields</span></div>
+    <div class="td-steps">
+      <div class="td-step"><div class="td-num" style="color:var(--amber);">1</div><div class="td-text">Only reached if <b>both</b> 1a and 1b found nothing. Score the incoming record against <b>every</b> existing member: CIN 40% + Last name 25% + DOB 15% + First name 15% + Address 5% (+ Gender 0% by default &mdash; captured and compared, weight configurable; see Step M). (CIN/DOB are exact-match-only; names/address use fuzzy string similarity, so a typo costs a little, not everything.)</div></div>
+      <div class="td-step"><div class="td-num" style="color:var(--amber);">2</div><div class="td-text">Keep the <b>top 4</b> candidates by score. Call the best one "top" and the next "second."</div></div>
+      <div class="td-step"><div class="td-num" style="color:var(--amber);">3</div><div class="td-text">Walk this exact decision tree on <b>top</b> and <b>second</b>:</div></div>
+    </div>
+    <div class="td-branch">
+      <div class="td-outcome go-next"><span class="arrow-mini">&#8594;</span> top score &lt; 50% (or no candidates at all) &mdash; nobody is a confident match. Fall through to Tier 3.</div>
+      <div class="td-outcome land"><span class="arrow-mini">&#10003;</span> top is 50&ndash;79%, second is within 7% of top and also &ge;50% &rarr; <b>Possible Duplicate</b> (two candidates too close to pick automatically).</div>
+      <div class="td-outcome land"><span class="arrow-mini">&#10003;</span> top is 50&ndash;79%, no close second &rarr; <b>Manual Review</b> (medium confidence, nothing else close &mdash; confirm identity first).</div>
+      <div class="td-outcome land"><span class="arrow-mini">&#10003;</span> top is &ge;80%, second is within 5% of top &rarr; <b>Possible Duplicate</b> (even a strong match still isn't picked blind if another candidate is nearly as strong).</div>
+      <div class="td-outcome go-next"><span class="arrow-mini">&#8594;</span> top is &ge;80%, no close second &rarr; confident identity established. Hand off to the shared field-diff step (Step D) &mdash; lands as Auto-Process, Auto-Ignore, Protected Field, or Conflict.</div>
+    </div>
+    <div class="td-note"><b>Important &mdash; how this prototype actually computes it today:</b> the three tiers above are presented as a sequential cascade because that's the proposed production design. In this specific prototype, the engine actually computes <i>one single weighted score</i> across all candidates in one pass (not three separate sequential lookups), and the Tier 1a / 1b badge is then attached afterward, based on <i>which signal explains the winning result</i> (exact current CIN &rarr; 1a; a REF*Q4 link present &rarr; 1b; otherwise &rarr; 2). The decision a record lands on is identical either way &mdash; this note exists purely so the distinction between "how the demo computes it" and "how production would run it" stays honest.</div>
+  </div>
+  <div class="tier-arrow-down"><span class="arrowhead">&#8595;</span> no candidate cleared 50% anywhere above</div>
+
+  <div class="tier-detail t-3">
+    <div class="td-head"><span class="td-badge" style="color:var(--purple);">Tier 3 &middot; AI (LLM)</span><span class="td-title">Reasoning over what every deterministic/probabilistic check missed</span></div>
+    <div class="td-steps">
+      <div class="td-step"><div class="td-num" style="color:var(--purple);">1</div><div class="td-text">Only reached when Tier 1a, 1b, <i>and</i> 2 all came back with nothing confident (top score under 50%, or no candidates at all).</div></div>
+      <div class="td-step"><div class="td-num" style="color:var(--purple);">2</div><div class="td-text"><b>Proposed production design:</b> an Azure OpenAI GPT-4 matching agent reasons over remaining context &mdash; newborn-to-mother address patterns (mother's name in Address Line 2 / "care of" conventions), name variants, sibling/household context &mdash; that a fixed weighted score alone can't catch.</div></div>
+      <div class="td-step"><div class="td-num" style="color:var(--purple);">3</div><div class="td-text"><b>What this prototype actually runs:</b> a deterministic stand-in checks whether this record looks like a plausible newborn (age at arrival under 120 days) and whether an older existing member at the <i>same address and county</i> exists. If so, it's linked as a <b>family/household match</b>; if not, it's a plain new enrollment.</div></div>
+    </div>
+    <div class="td-branch">
+      <div class="td-outcome land"><span class="arrow-mini">&#10003;</span> Household/newborn link found &rarr; <b>New Member</b>, pre-linked to the existing household (shown on the case as a family link) &mdash; still goes through the Create Member step below, just pre-populated with the connection.</div>
+      <div class="td-outcome land"><span class="arrow-mini">&#10003;</span> No link found &rarr; plain <b>New Member</b> &mdash; a genuinely new enrollment with nobody else in the population resembling them.</div>
+    </div>
+    <div class="td-note">The AI's score (real or simulated) <b>never auto-creates anyone by itself</b> within Step C &mdash; creating the MemberMaster record is always a separate action in Step G, and whether that action needs a person depends on which resolution mode is on (see the fixed explanation under Step G &mdash; the version of this claim in earlier drafts of this document over-simplified that and has been corrected below).</div>
+  </div>
+
+  <h2 class="sec">Step D — The 8 decision categories, in full detail</h2>
+  <p class="sub" style="margin-top:-6px;">Once Step C establishes an identity (or confidently fails to), every field is diffed against the current MemberMaster value and the record lands in exactly one of these 8 categories. Every score range below was checked against this prototype's real 468-record dataset on 2026-10-01 &mdash; these are the actual numbers, not illustrative placeholders.</p>
+
+  <div class="category-grid">
+    <div class="category-card cc-autop">
+      <div class="cc-head">Auto Process<span class="cc-range">95.5% &ndash; 100%</span></div>
+      <div class="cc-body">
+        <div class="cc-label">Decision rule</div>
+        <p>Top candidate scores &ge;80%, no close second, <b>at least one field actually changed</b>, nothing changed is protected, and there's no cross-source conflict note.</p>
+        <div class="cc-label">Example</div>
+        <p>DHCS sends a new address for someone already confidently identified &mdash; apply it.</p>
+      </div>
+      <div class="cc-foot">
+        <div class="cc-mode"><b>Guided Review</b>Waits in the queue; a person clicks "Apply update."</div>
+        <div class="cc-mode"><b>Full Automation</b>Applied instantly &mdash; tagged plain <b>Resolved</b> (not Auto-Resolved; nothing was ambiguous).</div>
+      </div>
+    </div>
+
+    <div class="category-card cc-autop">
+      <div class="cc-head">Auto Ignore<span class="cc-range">100%</span></div>
+      <div class="cc-body">
+        <div class="cc-label">Decision rule</div>
+        <p>Top candidate scores &ge;80%, no close second, and <b>nothing changed at all</b> &mdash; a repeat confirmation.</p>
+        <div class="cc-label">Example</div>
+        <p>DHCS resends "still Active" for the 13th month in a row &mdash; filtered silently.</p>
+      </div>
+      <div class="cc-foot">
+        <div class="cc-mode"><b>Guided Review</b>Auto-filtered either way &mdash; a person just acknowledges it.</div>
+        <div class="cc-mode"><b>Full Automation</b>Acknowledged instantly &mdash; tagged plain <b>Resolved</b>.</div>
+      </div>
+    </div>
+
+    <div class="category-card cc-amber">
+      <div class="cc-head">Protected Field<span class="cc-range">85% &ndash; 100%</span></div>
+      <div class="cc-body">
+        <div class="cc-label">Decision rule</div>
+        <p>Confidently the same person, a field changed, <b>and</b> that field is flagged protected (corrected by a person before) with the incoming value matching the old, wrong value being protected against.</p>
+        <div class="cc-label">Example</div>
+        <p>DHCS still sends DOB 1985-05-10, but a call center agent already corrected it to 1985-05-11 &mdash; the stale value is held, not re-applied.</p>
+      </div>
+      <div class="cc-foot">
+        <div class="cc-mode"><b>Guided Review</b>Person reviews, decides field-by-field which to apply.</div>
+        <div class="cc-mode"><b>Full Automation</b>Default rule applied instantly, tagged <b>Auto-Resolved</b> + Needs Optional Verification.</div>
+      </div>
+    </div>
+
+    <div class="category-card cc-amber">
+      <div class="cc-head">Conflict<span class="cc-range">100%</span></div>
+      <div class="cc-body">
+        <div class="cc-label">Decision rule</div>
+        <p>Identity match is 100% &mdash; no question who this is &mdash; but the incoming record itself carries a <code>conflictNote</code> flagging that a separate DHCS transaction disagrees with what's already on MemberMaster.</p>
+        <div class="cc-label">Example</div>
+        <p>One DHCS transaction says eligibility is Terminated; another, same month, says Active through year-end.</p>
+      </div>
+      <div class="cc-foot">
+        <div class="cc-mode"><b>Guided Review</b>Person picks which source to trust.</div>
+        <div class="cc-mode"><b>Full Automation</b>Default rule applied instantly, tagged <b>Auto-Resolved</b> + Needs Optional Verification.</div>
+      </div>
+    </div>
+
+    <div class="category-card cc-manual">
+      <div class="cc-head">Manual Review<span class="cc-range">50% &ndash; 60%</span></div>
+      <div class="cc-body">
+        <div class="cc-label">Decision rule</div>
+        <p>Top candidate scores 50&ndash;79% (medium confidence) and no second candidate is close enough to call it ambiguous &mdash; not confident enough to auto-process, not ambiguous enough to call a duplicate.</p>
+        <div class="cc-label">Example</div>
+        <p>Name and DOB match, but the address is quite different from what's on file &mdash; could be a move, could be the wrong person.</p>
+      </div>
+      <div class="cc-foot">
+        <div class="cc-mode"><b>Guided Review</b>Person confirms identity before anything applies.</div>
+        <div class="cc-mode"><b>Full Automation</b>System attaches to its best guess instantly &mdash; tagged <b>Auto-Resolved</b>. One of the two riskiest categories to auto-run; see Step G.</div>
+      </div>
+    </div>
+
+    <div class="category-card cc-manual">
+      <div class="cc-head">Possible Duplicate<span class="cc-range">60% (tied with 2nd)</span></div>
+      <div class="cc-body">
+        <div class="cc-label">Decision rule</div>
+        <p>Two (or more) existing members score close enough to each other that picking one automatically would be a guess &mdash; see Step C's Tier 2 thresholds (within 7% at medium confidence, within 5% at high confidence).</p>
+        <div class="cc-label">Example</div>
+        <p>Two "Elena Silva" records, CIN off by one transposed digit, scoring identically on name/DOB/address.</p>
+      </div>
+      <div class="cc-foot">
+        <div class="cc-mode"><b>Guided Review</b>Person picks the right one, both shown side by side.</div>
+        <div class="cc-mode"><b>Full Automation</b>System attaches to the higher scorer instantly &mdash; tagged <b>Auto-Resolved</b>. The other riskiest category; see Step G.</div>
+      </div>
+    </div>
+
+    <div class="category-card cc-manual">
+      <div class="cc-head">Potential New Member<span class="cc-range">21.9% &ndash; 47.5%</span></div>
+      <div class="cc-body">
+        <div class="cc-label">Decision rule</div>
+        <p>No existing member scores above 50% &mdash; confidently nobody on file matches. See Step C, Tier 3 for the newborn/household-link check that runs here.</p>
+        <div class="cc-label">Example</div>
+        <p>A newborn's first enrollment record, or someone genuinely new to the plan.</p>
+      </div>
+      <div class="cc-foot">
+        <div class="cc-mode"><b>Guided Review</b>Person reviews the evidence and clicks "Create Member."</div>
+        <div class="cc-mode"><b>Full Automation</b>Member created instantly, no person involved &mdash; tagged <b>Auto-Resolved</b> + Needs Optional Verification.</div>
+      </div>
+    </div>
+
+    <div class="category-card cc-dq">
+      <div class="cc-head">Data Quality Error<span class="cc-range">n/a &mdash; never scored</span></div>
+      <div class="cc-body">
+        <div class="cc-label">Decision rule</div>
+        <p>Fails one of the 6 checks in Step B &mdash; missing identifier, invalid date/code, or a duplicate transaction. Never reaches matching at all.</p>
+        <div class="cc-label">Example</div>
+        <p>DOB sent as "1990-13-45" (not a real date), or both names blank.</p>
+      </div>
+      <div class="cc-foot">
+        <div class="cc-mode"><b>Guided Review</b>Person resolves or escalates manually.</div>
+        <div class="cc-mode"><b>Full Automation</b><b>Never</b> auto-resolved &mdash; always escalated and left open until a person supplies/fixes the data.</div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="subsec">The "CIN off by one digit" case &mdash; now explained inside the case <span class="new-tag">New</span></h3>
+  <p class="sub" style="margin-top:-4px;">Because CIN is scored exact-match-only (40% weight), a record where everything matches except one CIN character scores <b>60%</b> &rarr; <b>Manual Review</b> (or Possible Duplicate if two members are that close). It is never auto-processed. Those cases now carry a <b>CIN Difference Analysis</b> panel:</p>
+  <div class="fork">
+    <div class="fork-col"><div class="mini-mock"><b>Helen Ortiz &middot; HS-500291</b><br>Incoming CIN &nbsp;<span class="cin">QC100610<mark>5</mark></span><br>MemberMaster CIN <span class="cin">QC100610<mark>2</mark></span><br><span style="color:var(--ink-dim);">CIN differs by 1 character (position 9). Also matched: First name, Last name, Date of birth, Address.</span></div></div>
+    <div class="fork-col"><div class="flow-box risk" style="max-width:none; font-size:12px;"><b class="tag-inline gold-t">What the panel says</b><br>Name and DOB match exactly &rarr; <b>consistent with a data-entry error</b>, so "same person" is more likely &mdash; but <b>not proof</b>: a different person with the same name and DOB (e.g. a relative) would look identical. So the engine does not auto-merge. Reviewer checklist: verify the CIN with the DHCS eligibility source; if it's a different valid CIN, use <b>Reject / Neither &mdash; create new member</b>.</div></div>
+  </div>
+  <p class="sub" style="margin-top:6px;">It also detects two adjacent characters swapped (transposition). If the CIN is close but name/DOB don't line up, the panel says the opposite: treat it as a possibly different person. In the field comparison, a field that differs on an unconfirmed identity is now labelled <b>"Differs &mdash; only applied if identity is confirmed"</b> instead of "Same".</p>
+
+  <div class="callout fixnote">
+    <b>Correction from an earlier draft of this document:</b> an earlier version implied Full Automation only auto-applies the "safe" categories (Protected Field, Conflict, auto-created New Member, REF2/Q4 auto-link) and left Possible Duplicate and Manual Review waiting for a person always. That's not accurate &mdash; checked directly against the live code on 2026-10-01: Full Automation auto-resolves <i>every</i> category above except Data Quality Error, Possible Duplicate and Manual Review included. See Step G below for the full, corrected explanation and why those last two are the riskiest ones to leave on Full Automation.
+  </div>
+
+  <h2 class="sec">Step E — What kind of change is this, really?</h2>
+  <p class="sub" style="margin-top:-6px;">Separate from (and in addition to) the match category above, every record also gets tagged with the <b>nature</b> of the change, mapped to an illustrative 834 maintenance code &mdash; so it's visible at a glance why the record needed touching at all, not just which bucket the matching engine sorted it into.</p>
+  <div class="changetype-grid">
+    <div class="ct new">New Enrollment<br><span style="font-weight:400;">(834 &middot; 021 Addition)</span></div>
+    <div class="ct rejoin">Rejoin / Reinstatement<br><span style="font-weight:400;">(834 &middot; 024)</span></div>
+    <div class="ct demo">Demographic Correction<br><span style="font-weight:400;">(834 &middot; 001 Change)</span></div>
+    <div class="ct cob">Coverage / COB Update<br><span style="font-weight:400;">(834 &middot; 001 Change)</span></div>
+    <div class="ct pcp">PCP Change<br><span style="font-weight:400;">(named for completeness &mdash; out of scope data today)</span></div>
+    <div class="ct noop">No Action / Routine Confirmation</div>
+  </div>
+  <p class="sub" style="margin-top:6px;">PCP Change is included in the taxonomy because the deck names it, but it never actually fires against today's data &mdash; PCP assignment itself is explicitly future scope (see "Built to Extend"), so there's no PCP field yet to classify a change against.</p>
+
+  <h2 class="sec">Step F — Every decision gets a second set of eyes (the agent trail)<span class="updated-tag">Fixed</span></h2>
+  <p class="sub" style="margin-top:-6px;">The 2026-10-01 deck states this plainly: "the agents check each other. One agent does the work and another validates it... so reconciliation happens at every step rather than only at the end." Every case shows this as a visible 2-step trail before it's considered resolved.</p>
+  <div class="trail-row">
+    <div class="trail-box proposer"><div class="tl">1 &middot; Proposer</div><p>The tier-appropriate agent does the work &mdash; an identifier lookup for Tier 1a/1b, a weighted score for Tier 2, or reasoning over the harder leftovers for Tier 3.</p></div>
+    <div class="trail-arrow">&#8594;</div>
+    <div class="trail-box checker"><div class="tl">2 &middot; Checker (Tier 1/2)</div><p>A second, independent pass re-confirms the result &mdash; re-running the identifier lookup, or re-checking the confidence gap against the configured threshold &mdash; before it's trusted.</p></div>
+  </div>
+  <div class="trail-row">
+    <div class="trail-box proposer"><div class="tl">1 &middot; Proposer (Tier 3)</div><p>The AI Adjudication Agent reasons over candidates the deterministic and probabilistic passes couldn't resolve, and proposes a category (New Member, with or without a household link).</p></div>
+    <div class="trail-arrow">&#8594;</div>
+    <div class="trail-box checker ai"><div class="tl">2 &middot; Checker &mdash; mode-dependent</div><p>In <b>Guided Review</b>, a person always reviews the evidence before clicking "Create Member" &mdash; the AI's score never creates anyone by itself in this mode. In <b>Full Automation</b>, the system creates the member immediately using that same evidence instead, and flags it Auto-Resolved + Needs Optional Verification so a person can still check it anytime.</p></div>
+  </div>
+  <div class="callout fixnote" style="margin-top:10px;">
+    <b>Correction from an earlier draft:</b> this section previously said "the AI never has the final word on a new member... a person reviews the evidence and clicks Create Member" as an absolute rule. Checked against the live code: that's only true in <b>Guided Review</b>. In <b>Full Automation</b>, a brand-new MemberMaster member <i>is</i> created automatically, with no person required first &mdash; it's simply flagged for optional verification afterward. The rule that never changes, in either mode, is that the AI's score by itself is never sufficient on its own terms &mdash; it always has to pass through this checker step, whether the checker is a second automated pass or a person.
+  </div>
+  <p class="sub" style="margin-top:8px;">This whole trail is illustrative UI narrating the maker-checker pattern, not a second live model call in this prototype &mdash; but it makes the "agents check each other" claim visible on screen, case by case, instead of just asserted in a slide.</p>
+
+  <h2 class="sec">Step G — Who clicks "apply"? (the mode switch on the Dashboard)<span class="updated-tag">Fixed &amp; expanded</span></h2>
+  <div class="fork">
+    <div class="fork-col">
+      <div class="col-label full">Full Automation (default)</div>
+      <div class="flow-box agent">
+        <b class="tag-inline agent-t">Agent</b><br>
+        The system clicks the decision button for every case by itself, in batches, right after login — <b>every category except Data Quality Error</b>: Auto Process, Auto Ignore, New Member, Protected Field, Conflict, Manual Review, and Possible Duplicate all resolve instantly. Categories that involved a genuine judgment call (everything except Auto Process/Auto Ignore) are flagged <b>Auto-Resolved + Needs Optional Verification</b> so a person can still glance at any of them later.
+      </div>
+    </div>
+    <div class="fork-col">
+      <div class="col-label guided">Guided Review (default resolution mode)</div>
+      <div class="flow-box manual">
+        <b class="tag-inline manual-t">Manual</b><br>
+        Nothing is applied automatically. Every case sits in the <b>Reconciliation Queue</b> as <b>Open</b> until a person opens it, reviews the evidence panel, and clicks a button — Confirm, Reject, Link, Create Member, Apply, Acknowledge. (Re-checked 2026-10-05: in this prototype even Auto Process and Auto Ignore wait as Open in Guided Review &mdash; they just need a one-click apply/acknowledge because nothing about them is ambiguous. An earlier draft said they move through instantly; that was not accurate.) Live-feed arrivals also wait here.
+      </div>
+    </div>
+  </div>
+
+  <h3 class="subsec">"Auto-Resolved" is a workflow tag, never a confidence score</h3>
+  <p class="sub" style="margin-top:-4px;">The single most common question when demoing this: a 50% match and a 100% match can both show <b>Auto-Resolved</b> — is that a bug? No. Every case carries three separate badges, each answering a different question:</p>
+  <div class="three-badges">
+    <div class="tb-item"><b>1 &middot; Category</b><p>What did the engine decide? Computed once, from the score and the field diff (Steps C/D). The resolution mode never changes this.</p></div>
+    <div class="tb-item"><b>2 &middot; Tier</b><p>How did it decide that — an exact ID lookup, a fuzzy score, or AI reasoning? This is where the real confidence number actually lives.</p></div>
+    <div class="tb-item"><b>3 &middot; Status</b><p>Open / Resolved / Auto-Resolved / Verified / Escalated. Pure workflow — who clicked it, and when. Says nothing about confidence by itself.</p></div>
+  </div>
+  <table class="score-table">
+    <thead><tr><th>Category</th><th>Real score range (2026-10-01)</th><th>Tagged Auto-Resolved in Full Automation?</th></tr></thead>
+    <tbody>
+      <tr><td><b>Auto Process</b></td><td>95.5% &ndash; 100%</td><td>No &mdash; plain "Resolved," nothing was ambiguous</td></tr>
+      <tr><td><b>Auto Ignore</b></td><td>100%</td><td>No &mdash; same reason</td></tr>
+      <tr><td><b>Protected Field</b></td><td>85% &ndash; 100%</td><td>Yes</td></tr>
+      <tr><td><b>Conflict</b></td><td>100%</td><td>Yes</td></tr>
+      <tr><td><b>Manual Review</b></td><td>50% &ndash; 60%</td><td>Yes &mdash; riskiest to auto-run</td></tr>
+      <tr><td><b>Possible Duplicate</b></td><td>60% (tied)</td><td>Yes &mdash; also riskiest</td></tr>
+      <tr><td><b>Potential New Member</b></td><td>21.9% &ndash; 47.5%</td><td>Yes &mdash; creating a record is a real action even at a clean "no match"</td></tr>
+      <tr><td><b>Data Quality Error</b></td><td>n/a</td><td>Never, in either mode</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <b>The two categories where Full Automation takes the biggest risk:</b> Manual Review and Possible Duplicate are the only two categories where Full Automation picks a specific person out of genuine ambiguity — a medium-confidence match with no clearly better option, or two candidates scored so close together a person would normally be asked to choose. In Guided Review, both always wait for a person. Turning Full Automation on is a deliberate, visible, reversible trade-off — not a default recommendation.
+  </div>
+
+  <h2 class="sec">Step H — One thing that is <u>always</u> manual, no matter the mode<span class="updated-tag">Clarified</span></h2>
+  <div class="flow-box manual">
+    <b class="tag-inline manual-t">Always manual — never automated</b><br>
+    <b>Potential Duplicates</b> screen: when two people <i>already in the system</i> look like they might be the same person, the app never merges them by itself, even in Full Automation. A person must open the merge window and pick which record becomes the <b>Master Member</b> — the surviving record whose timeline absorbs the other's history. This is a hard rule in the design — no silent merges, ever.
+  </div>
+  <h3 class="subsec">What happens to the merged-away record's history <span class="new-tag">Fixed 10-05</span></h3>
+  <div class="fork">
+    <div class="fork-col"><div class="col-label" style="color:var(--red); background:var(--red-bg); border:1px solid var(--red-border);">Before (until 2026-10-05)</div>
+      <div class="flow-box" style="max-width:none; font-size:12px;">Merge HS-500106 into HS-500105 &rarr; HS-500106 is deleted and <b>its timeline is dropped</b>. Only an audit note is added. A 2023 re-enrollment that only existed on HS-500106 disappears from the surviving record's eligibility history.</div></div>
+    <div class="fork-col"><div class="col-label full" style="color:var(--green); background:var(--green-bg); border-color:var(--green-border);">Now</div>
+      <div class="flow-box auto" style="max-width:none; font-size:12px;">Every timeline event of the merged record is <b>copied into the Master Member's timeline</b>, tagged <i>"carried over from HS-500106"</i>, and re-sorted by date. The merge window says so before you confirm, the audit entry records how many events were carried, and the Overview badge shows it.</div></div>
+  </div>
+  <div class="flow-box risk" style="max-width:none; margin-top:10px; font-size:12px;"><b class="tag-inline gold-t">Deliberately not automated yet</b><br>If the carried-over history overlaps the Master's coverage (e.g. a second enrollment while a span is still open), the Eligibility tab shows <b>"Overlapping coverage detected &mdash; needs eligibility reconciliation"</b>. The system preserves the history but does <b>not</b> decide which span is right &mdash; that needs business rules from the health plan's eligibility team and is proposed next-phase work.</div>
+
+  <div class="callout distinguish">
+    <b>Two different things are both called "duplicate" in this app — worth saying out loud in a demo:</b> <b>Possible Duplicate</b> (Step D above) is about an <i>incoming 834 record</i> that ambiguously matches two <i>existing</i> members — it lives in the Reconciliation Queue, and yes, Full Automation can auto-resolve it by picking the higher scorer. <b>Potential Duplicates</b> (this step) is a completely separate screen that scans the <i>existing member population itself</i> for two records that look like the same person, independent of any incoming file — and merging those two existing records always requires a person to pick the Master Member, in both modes, no exceptions. Confusing these two screens is the single easiest way to misstate what Full Automation actually risks.
+  </div>
+
+  <h2 class="sec">Step I — How the write actually happens — one MCP server, not four integrations</h2>
+  <p class="sub" style="margin-top:-6px;">In the earlier version of this proposal, MCP (Model Context Protocol) was future scope — workable once MemberMaster exposed more than read-only API access. The updated deck reframes it as the <b>current</b> write-path architecture: whichever agent proposed the change (Step C) and whichever agent checked it (Step F), neither one writes to MemberMaster directly. Both write through one shared MCP server.</p>
+  <div class="mcp-wrap">
+    <div class="mcp-agents">
+      <div class="mcp-agent" style="background:var(--green-bg); border-color:var(--green-border);"><div class="al" style="color:var(--green);">Tier 1a/1b</div><div class="an">Identifier Lookup Agent</div></div>
+      <div class="mcp-agent" style="background:var(--amber-bg); border-color:var(--amber-border);"><div class="al" style="color:var(--amber);">Tier 2</div><div class="an">Probabilistic Matching Agent</div></div>
+      <div class="mcp-agent" style="background:var(--purple-bg); border-color:var(--purple-border);"><div class="al" style="color:var(--purple);">Tier 3</div><div class="an">AI Adjudication Agent</div></div>
+      <div class="mcp-agent" style="background:var(--blue-bg); border-color:var(--blue-border);"><div class="al" style="color:var(--blue);">Checker</div><div class="an">Validation Agent</div></div>
+    </div>
+    <div class="arrow-row"><span>&#8595;&nbsp;&#8595;&nbsp;&#8595;&nbsp;&#8595;</span></div>
+    <div class="mcp-hub"><div class="ml">Single Write Path</div><div class="mn">MCP Server</div><div class="ms">Every agent's proposed change passes through here — no agent talks to MemberMaster directly.</div></div>
+    <div class="arrow-row"><span>&#8601;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&#8600;</span></div>
+    <div class="mcp-paths">
+      <div class="mcp-path" style="background:var(--green-bg); border-color:var(--green-border);"><div class="pl" style="color:var(--green);">Above threshold</div><p>Auto-posted straight to MemberMaster — the Full Automation path (Step G).</p></div>
+      <div class="mcp-path" style="background:var(--amber-bg); border-color:var(--amber-border);"><div class="pl" style="color:var(--amber);">Below threshold / protected</div><p>Routed to the Exception Agent and the business team's queue — the Guided Review path (Step G).</p></div>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:6px;">One write path is also what makes extending this engine later to Medicare, D-SNP/C-SNP, or dual enrollment realistic — that plumbing gets built once, instead of a bespoke integration per enrollment type.</p>
+
+  <h2 class="sec">Step J — Everything gets written down</h2>
+  <div class="final">Every decision — automatic or manual, Tier 1a through Tier 3, proposer and checker alike — is written to <b>Audit &amp; History</b>: what happened, which rule triggered it, and who (or "System") did it.</div>
+
+  <h2 class="sec">Step K — New data keeps arriving: the 30-second live feed<span class="new-tag">New</span></h2>
+  <p class="sub" style="margin-top:-6px;">The morning daily/monthly files aren't the only input any more. A simulated <b>DHCS 834 intraday feed</b> delivers a small batch of 2&ndash;4 new records every 30 seconds after login &mdash; or immediately when someone clicks <b>Refresh Data</b> in the top bar.</p>
+  <div class="pipeline">
+    <div class="stage"><div class="tag real">Every 30 s</div><h4>Batch arrives</h4><p>Mix of real-world scenarios: monthly confirmation (no change), address change, new enrollment, termination, reactivation, CIN one digit off, invalid DOB.</p></div>
+    <div class="stage"><div class="tag real">Same pipeline</div><h4>Stage &rarr; DQ &rarr; Match</h4><p>Each record gets a Staged Record, passes the DQ Gate (or doesn't), is matched and categorized exactly like the morning file.</p></div>
+    <div class="stage"><div class="tag real">Mode-aware</div><h4>Resolve</h4><p>Full Automation resolves it immediately (DQ errors still escalate). Guided Review leaves it Open in the queue.</p></div>
+    <div class="stage"><div class="tag real">Visible</div><h4>Dashboard updates</h4><p>KPI tiles that moved flash green with a <b>+N</b> badge; a <b>Live 834 Feed</b> panel lists the arrivals; queue rows carry a <b>LIVE</b> tag.</p></div>
+  </div>
+  <p class="sub" style="margin-top:6px;">Controls: the green <b>"Live &middot; refresh in Ns"</b> chip in the top bar counts down and pauses/resumes on click; <b>Refresh Data</b> pulls the next batch now and restarts the countdown; <b>Reset Demo Data</b> clears all live records. The feed never interrupts the user &mdash; it skips re-drawing the screen while someone is typing or has a window open, and it pauses while the app isn't visible. The records are synthetic, generated from the current member population.</p>
+
+  <h2 class="sec">Step L — Member 360: richer Eligibility, clickable Family<span class="new-tag">New</span></h2>
+  <div class="fork">
+    <div class="fork-col">
+      <div class="col-label full">Eligibility tab</div>
+      <div class="flow-box" style="max-width:none; font-size:12px;">
+        <b>12 tiles:</b> status, aid code (with description), plan, current span start, continuous coverage (months), covered in last 12 months, annual renewal due, assigned PCP/clinic, share of cost, other health coverage (COB), last 834 confirmation, spans on file.
+        <div class="strip"><div class="pre"></div><div class="pre"></div><div class="pre"></div><div></div><div></div><div></div><div></div><div></div><div class="gap"></div><div class="gap"></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+        <span style="font-size:10.5px; color:var(--ink-mute);">24-month coverage strip &mdash; green covered, red gap, grey not yet enrolled</span><br>
+        Plus a <b>Coverage Spans</b> table (start, end, months, aid code, how it started &mdash; including spans carried over from a merge) and a full <b>Eligibility Events</b> list with annual redeterminations.
+      </div>
+    </div>
+    <div class="fork-col">
+      <div class="col-label guided">Family tab</div>
+      <div class="flow-box" style="max-width:none; font-size:12px;">
+        The household tree (grouped by matching address + county) is now <b>clickable</b>: click any household member's card and their own Member 360 record opens straight away &mdash; search filters are cleared and they're highlighted in the list. The person you're on is marked <b>"Currently viewing"</b>; a small <i>"their household"</i> link jumps to that person's own Family tab; a pending newborn card opens its reconciliation case.
+      </div>
+    </div>
+  </div>
+  <p class="sub" style="margin-top:6px;">Honesty note for the demo: spans are derived from each member's real enrollment/termination/reactivation history in the prototype; PCP, renewal date, share of cost and other-coverage values are synthetic sample data, and the aid code descriptions are illustrative &mdash; the tab says so in its footer.</p>
+
+  <h2 class="sec">Step M — Safety nets, the Master Member Index and gender<span class="new-tag">New</span></h2>
+  <p class="sub" style="margin-top:-6px;">Eight additions that answer the client's remaining concerns directly: what if a reviewer gets it wrong, what if it's a different person, what happens downstream, and how do old IDs keep working.</p>
+
+  <h3 class="subsec">1 &middot; Master Member Index (ID crosswalk) &mdash; old IDs keep working</h3>
+  <div class="stg-flow">
+    <div class="stg-step raw"><div class="t">834 record arrives</div><div class="m">CIN HB4410087</div><div class="d">an OLD CIN (county reissued it in 2023)</div></div><div class="stg-arrow">&#10140;</div>
+    <div class="stg-step"><div class="t">Demographic score</div><div class="m">60% &rarr; Manual Review</div><div class="d">CIN doesn't match the current one</div></div><div class="stg-arrow">&#10140;</div>
+    <div class="stg-step stg"><div class="t">Crosswalk lookup</div><div class="m">HB4410087 = prior CIN of HS-500109</div><div class="d">deterministic &mdash; Tier 1b</div></div><div class="stg-arrow">&#10140;</div>
+    <div class="stg-step hs"><div class="t">Linked, current CIN kept</div><div class="m">no duplicate created</div><div class="d">old CIN never overwrites the new one</div></div>
+  </div>
+  <p class="sub" style="margin-top:6px;">Member 360 &rarr; <b>Identifiers</b> lists every ID: current, prior/superseded, from a merged record, and known-incorrect (a value a person corrected away &mdash; listed for audit, <b>never</b> used for matching). The index grows by itself: a CIN changed by an 834 update becomes "prior", and a merge adds the merged record's HS ID and CIN &mdash; so a later file with the duplicate's old CIN, or a REF*Q4 that still names the merged-away HS ID, links to the Master. Demo: case <b>INC-9582</b>, member <b>HS-500109</b>.</p>
+
+  <h3 class="subsec">2 &middot; Undo merge</h3>
+  <div class="fork">
+    <div class="fork-col"><div class="flow-box manual" style="max-width:none; font-size:12px;"><b class="tag-inline manual-t">Merge</b><br>Carry over timeline &middot; add merged IDs to the crosswalk &middot; raise an impact alert if both records were active &middot; remove the duplicate.</div></div>
+    <div class="fork-col"><div class="flow-box auto" style="max-width:none; font-size:12px;"><b class="tag-inline green-t">Undo</b><br>Restore the merged record exactly &middot; remove <i>only</i> what the merge added (carried events, merged IDs, merge note, span reconciliation caused by it) &middot; withdraw its alert &middot; reopen the duplicate pair &middot; log it as a human override. Anything else the Master gained since is kept.</div></div>
+  </div>
+  <p class="sub" style="margin-top:6px;">Buttons: <b>Undo merge</b> on the resolved pair in Potential Duplicates, and on the Master Member badge in Member 360.</p>
+
+  <h3 class="subsec">3 &middot; Name change vs twin &mdash; same person or a different one?</h3>
+  <table class="score-table">
+    <thead><tr><th>Pattern</th><th>What matches</th><th>What differs</th><th>Reading</th><th>Demo</th></tr></thead>
+    <tbody>
+      <tr><td><b>Likely name change</b></td><td>First name, DOB, gender, and CIN / address / a deterministic link</td><td>Last name</td><td>Same person (marriage, divorce, adoption). Verify and apply; keep the old name as an alias in production.</td><td>INC-9581 (Fatima Hussain &rarr; Rahman), INC-9550 (Teresa Nguyen &rarr; Park)</td></tr>
+      <tr><td><b>Possible twin</b></td><td>Last name, DOB, address</td><td>First name, CIN, often gender</td><td>Different person &mdash; never merge. Scores ~45%, so it is correctly a New Member.</td><td>INC-9580 (Daniel Park, twin of Sofia Park)</td></tr>
+    </tbody>
+  </table>
+  <p class="sub" style="margin-top:6px;">Shown as a panel inside the case with a side-by-side field table. It explains; it never changes the decision. The population duplicate screen also warns when a pair looks like twins.</p>
+
+  <h3 class="subsec">4 &middot; Approve all high-confidence (Guided Review)</h3>
+  <p class="sub" style="margin-top:-4px;">On the Dashboard and the Reconciliation Queue: one button, then an inline confirmation, applies every open <b>Auto Process</b> update and acknowledges every open <b>Auto Ignore</b> record (~340 in the demo). Exceptions &mdash; review, duplicates, conflicts, protected fields, data quality, new members &mdash; are never included. Each record is still logged individually, plus one summary entry.</p>
+
+  <h3 class="subsec">5 &middot; Governance Scorecard (AI Governance &rarr; first page)</h3>
+  <div class="three-badges">
+    <div class="tb-item"><b>Live counts</b><p>Decided by the system vs by a person, human override rate, judgment calls verified, escalations open, deterministic ID links, merges / undone, open impact alerts.</p></div>
+    <div class="tb-item"><b>Guardrails</b><p>Nine rules enforced in the prototype code &mdash; e.g. DQ never auto-resolved, no merge without a person, every merge undoable, deterministic links never shown as a %.</p></div>
+    <div class="tb-item"><b>Registry &amp; PHI</b><p>Live engine weights/thresholds and rules count; the LLM, prompt logging, drift monitoring and PHI controls are clearly labelled <b>Proposed</b>.</p></div>
+  </div>
+  <p class="sub" style="margin-top:6px;">The Human Overrides table records every time a person disagreed with the system &mdash; rejecting a proposed match, changing a field decision, rejecting a duplicate flag, undoing a merge or a span reconciliation. Audit entries made while Full Automation is resolving are now attributed to "System (Automated)", not the logged-in user.</p>
+
+  <h3 class="subsec">6 &middot; Eligibility span reconciliation</h3>
+  <p class="sub" style="margin-top:-4px;">When the Eligibility tab shows <b>overlapping coverage</b> (e.g. HS-500105 after merging HS-500106: one span from 2019, a carried-over enrollment in 2023), an analyst picks a rule:</p>
+  <div class="fork">
+    <div class="fork-col"><div class="flow-box" style="max-width:none; font-size:12px;"><b>Continuous</b> &mdash; one span from the earliest start; the later enrollment is recorded as a duplicate notice. Use when coverage was never lost.</div></div>
+    <div class="fork-col"><div class="flow-box" style="max-width:none; font-size:12px;"><b>Split</b> &mdash; span #1 closes the day before the later enrollment (shown as "Closed &mdash; split", not "Terminated"), span #2 starts from it. Use when the aid code or program changed.</div></div>
+  </div>
+  <p class="sub" style="margin-top:6px;">Logged, reversible ("Undo reconciliation"), and removed automatically if the merge that caused it is undone. Which rule is right in which situation is still a business decision for the health plan's eligibility team &mdash; the system never picks.</p>
+
+  <h3 class="subsec">7 &middot; Downstream impact alerts (Finance &amp; Claims)</h3>
+  <table class="score-table">
+    <thead><tr><th>Trigger</th><th>What is computed</th><th>Example in the demo</th></tr></thead>
+    <tbody>
+      <tr><td><b>Merge of two records that were both active</b></td><td>Months in which both IDs had coverage &rarr; capitation may have been paid twice; claims under the duplicate ID should be re-associated.</td><td>Merging HS-500106 into HS-500105 &rarr; <b>44 member-months</b> (2023-02 to 2026-09)</td></tr>
+      <tr><td><b>Retroactive termination</b></td><td>Months from the effective date to the month the change arrived &rarr; capitation recoupment review; claims after the effective date reviewed.</td><td>INC-9583: Aicha Okafor terminated effective 2026-07-01, received 2026-09-18 &rarr; <b>3 member-months</b></td></tr>
+    </tbody>
+  </table>
+  <p class="sub" style="margin-top:6px;">Shown on the Dashboard (KPI tile + panel) and on the member's record, with <b>Route to Finance &amp; Claims</b>. Dollar values are deliberately not estimated &mdash; they depend on the health plan's capitation rates. 834 terminations are now recorded as proper "Terminated" events dated at their effective date, so coverage spans end correctly. The live feed sends a retroactive termination every few batches.</p>
+
+  <h3 class="subsec">8 &middot; Gender</h3>
+  <p class="sub" style="margin-top:-4px;">Gender (F / M / U) is now on every member and incoming record &mdash; read from the 834 <code>DMG</code> segment (the raw segment view shows it, e.g. <code>DMG*D8*19900412*F~</code>), stored in staging, shown on Overview, Demographics, the member list, Identity Evidence and the field comparison, and editable in Add/Edit Member. It is <b>weighted 0% by default</b>, so adding it changed no existing score or category; raise the weight on Matching Configuration to score it like the health plan's Phase 2 (Name + DOB + Gender). It also feeds the twin check (a different gender is a strong different-person signal). New demo records: INC-9580 to INC-9583; the live feed now also sends name changes, twins, old CINs and retro-terminations.</p>
+
+  <div class="callout control">
+    <b>Under the team's control, now editable:</b> the confidence thresholds (high-confidence auto-process, medium-confidence review floor) and the identity match weights (CIN/Name/DOB/Address) are no longer read-only — the team can adjust them directly on the Matching Configuration screen and re-run matching against the full queue to see what changes. Business rules on the Business Rules screen can likewise be edited in plain English, with every edit tracked in Audit &amp; History.
+  </div>
+
+  <div class="callout">
+    <b>In one sentence:</b> a record first passes a 6-check Data Quality Gate (Step B); if it passes, the Agent scores it across four tiers — current ID, prior ID, fuzzy match, then AI reasoning on the leftovers (Step C) — landing in one of 8 categories, each with a verified, non-overlapping score range (Step D); every decision gets a second independent check before it counts as resolved (Step F); the only thing that changes between Full Automation and Guided Review is <i>who presses the apply button afterward</i> — and Full Automation presses it for every category except Data Quality Error, including the two genuinely risky ones, Manual Review and Possible Duplicate (Step G); every apply, automatic or manual, goes out through one shared MCP server (Step I); and merging two <i>existing</i> member records into a Master Member is the one place a person always has to press the button, by design, in either mode &mdash; and that merge now keeps the merged record's history instead of dropping it (Step H). Every record is staged before it is compared to MemberMaster, so REF*Q4 always has a defined home (Step A), and new records keep arriving every 30 seconds through the very same pipeline (Step K).
+  </div>
+</div>
+</div>
+<div class="pg" id="pg-2" hidden><div class="fl-wrap"><h1 style="text-align:center;margin:26px 0 4px;font-size:23px;">Final Master Flowchart &mdash; Steps, Logic &amp; Matching Logic</h1><p class="sub" style="text-align:center;margin:0 auto 4px;max-width:900px;">One picture of everything the 834 Member Data Integrity app does, top to bottom: from the DHCS file arriving to the Finance alert and the governance scorecard. Every threshold, weight and rule shown here is the one the prototype actually runs, and every example is a real record in the demo data.</p><div class="fl-legend">
+<span><i style="background:#fff;border-color:#9dbbe0"></i>Process step</span>
+<span><i style="background:#fff8e8;border:1.8px dashed #c9a43a"></i>Decision</span>
+<span><i style="background:#eaf6ee;border-color:#8fd0a6"></i>Applied automatically / deterministic link</span>
+<span><i style="background:#f2eafc;border-color:#c6a6ec"></i>Needs a person (Guided Review)</span>
+<span><i style="background:#fdf0ea;border-color:#eebd9f"></i>MemberMaster value held</span>
+<span><i style="background:#fdeceb;border-color:#eb9b92"></i>Stopped</span>
+<span><i style="background:#fff1f0;border-color:#d9534f"></i>Finance &amp; Claims alert</span>
+<span><i style="background:#f7f8fa;border:1.3px dashed #b8bfcb"></i>Note / example</span>
+<span><b style="display:inline-flex;width:17px;height:17px;border-radius:50%;background:#1c7a3f;color:#fff;font-size:10px;align-items:center;justify-content:center;">F</b> continues at Field comparison</span>
+</div><div class="fl-canvas" style="height:5263px">
+<div class="fl-band" style="top:0px; height:807px"><div class="fl-band-h"><span class="num">1</span><span class="tt">Intake, extraction & staging</span><span class="ds">Every record is checked against its source file and given its own staged record before anything else happens.</span></div></div>
+<div class="fl-band" style="top:833px; height:230px"><div class="fl-band-h"><span class="num">2</span><span class="tt">Data Quality Gate</span><span class="ds">Runs before any matching. A failing record is never guessed at.</span></div></div>
+<div class="fl-band" style="top:1089px; height:1659px"><div class="fl-band-h"><span class="num">3</span><span class="tt">Matching &mdash; deterministic first, probabilistic second, AI last</span><span class="ds">Tier 1a current ID &middot; Tier 1b prior ID &middot; Tier 2 weighted score &middot; Tier 3 AI on the leftovers.</span></div></div>
+<div class="fl-band" style="top:2774px; height:564px"><div class="fl-band-h"><span class="num">4</span><span class="tt">Who presses &ldquo;apply&rdquo;</span><span class="ds">Every outcome from Steps 2&ndash;3 arrives here. The logic above is identical in both modes &mdash; only the button-presser changes.</span></div></div>
+<div class="fl-band" style="top:3364px; height:618px"><div class="fl-band-h"><span class="num">5</span><span class="tt">Write, alert &amp; record</span><span class="ds">One write path, downstream impact surfaced, everything logged.</span></div></div>
+<div class="fl-band" style="top:4008px; height:1044px"><div class="fl-band-h"><span class="num">6</span><span class="tt">Existing duplicates already inside MemberMaster</span><span class="ds">A separate scan over the member population &mdash; merging is always a person's decision.</span></div></div>
+<div class="fl-band" style="top:5078px; height:159px"><div class="fl-band-h"><span class="num">7</span><span class="tt">AI governance &mdash; measured live</span><span class="ds"></span></div></div>
+<svg class="fl-svg" width="1320" height="5263" viewBox="0 0 1320 5263"><defs><marker id="flarr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7686"/></marker></defs><path d="M660.0,141.0 L660.0,191.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,315.0 L660.0,382.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,419.5 L920.0,419.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,457.0 L660.0,523.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,631.0 L660.0,681.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,577.0 L920.0,577.5" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,789.0 L660.0,883.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,964.0 L920.0,963.5" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,1045.0 L660.0,1141.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M470.0,1203.0 L400.0,1203.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,1265.0 L660.0,1317.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,1547.0 L660.0,1597.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M470.0,1642.5 L210.0,1642.5 L210.0,1738.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,1688.0 L660.0,1754.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,1642.5 L1110.0,1642.5 L1110.0,1754.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M111.2,1846.0 L111.2,1896.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M308.8,1846.0 L308.8,1930.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M254.4,2054.0 L254.4,2131.0 L111.0,2131.0 L111.0,2155.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M363.6,2054.0 L363.6,2115.0 L309.0,2115.0 L309.0,2139.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M1011.2,1829.0 L1011.2,1929.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M1208.8,1829.0 L1208.8,1938.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,1791.5 L885.0,1791.5 L885.0,1992.5 L920.0,1992.5" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,1829.0 L660.0,1938.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,2046.0 L660.0,2181.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,2210.5 L920.0,2211.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,2240.0 L660.0,2342.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,2379.5 L920.0,2379.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,2417.0 L660.0,2494.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,2531.5 L920.0,2531.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,2569.0 L660.0,2636.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,2730.0 L660.0,2824.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M470.0,2861.5 L210.0,2861.5 L210.0,2949.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,2861.5 L1110.0,2861.5 L1110.0,2976.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M210.0,3162.0 L210.0,3266.0 L470.0,3266.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M1110.0,3135.0 L1110.0,3266.0 L850.0,3266.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,3320.0 L660.0,3414.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,3505.0 L660.0,3555.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,3663.0 L660.0,3730.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,3767.5 L920.0,3768.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,3805.0 L660.0,3873.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,3964.0 L660.0,4058.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,4168.0 L660.0,4226.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M470.0,4255.5 L400.0,4255.5" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,4285.0 L660.0,4343.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,4434.0 L660.0,4484.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,4592.0 L660.0,4668.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,4697.5 L920.0,4697.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,4727.0 L660.0,4818.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M1110.0,4752.0 L1110.0,4794.0 L793.0,4794.0 L793.0,4818.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M850.0,4847.5 L920.0,4847.5" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,4877.0 L660.0,4943.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M1110.0,4893.0 L1110.0,4988.5 L850.0,4988.5" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/><path d="M660.0,5034.0 L660.0,5128.0" fill="none" stroke="#6b7686" stroke-width="1.6" marker-end="url(#flarr)"/></svg>
+<div class="fn k-start" id="fn-n1" style="left:470px; top:50px; width:380px; height:91px;"><div class="tg">Start</div><div class="tt">DHCS 834 file arrives</div><div class="bd">Daily and monthly files. In the demo a new batch lands every <b>30 s</b> on the live feed; <i>Refresh Data</i> pulls the next batch now.</div></div>
+<div class="fn k-proc" id="fn-n2" style="left:470px; top:191px; width:380px; height:124px;"><div class="tg">Extract</div><div class="tt">Extract &amp; parse the file</div><div class="bd">Azure Document Intelligence (simulated). Reads INS, NM1, <b>DMG</b> (DOB, gender), N3/N4 (address), <b>REF*0F</b> (CIN), <b>REF*Q4</b> (prior / linked ID), HD/DTP (coverage, effective date). Newborns: separates the mother's name from the Address 1 line.</div></div>
+<div class="fn k-dec" id="fn-d1" style="left:470px; top:382px; width:380px; height:75px;"><div class="tg">Decision</div><div class="tt">Does the extract reconcile to the source?</div><div class="bd">Records staged = records in the file, and control totals match.</div></div>
+<div class="fn k-stop" id="fn-o1" style="left:920px; top:365px; width:380px; height:108px;"><div class="tg">Stop</div><div class="tt">File held</div><div class="bd">Nothing moves downstream until extraction is re-run (proposed production handling; in the demo every file reconciles). <i>This check does not exist in today's stored procedure.</i></div></div>
+<div class="fn k-proc" id="fn-n3" style="left:470px; top:523px; width:380px; height:108px;"><div class="tg">Stage</div><div class="tt">Stage every record &rarr; <span class='mono'>stg_834_member</span></div><div class="bd">One staged record (STG-#####) per transaction. <b>REF*Q4 is stored here</b> as <span class='mono'>refQ4LinkedId</span> &mdash; before MemberMaster is ever touched. Matching reads staging, never the raw file.</div></div>
+<div class="fn k-note" id="fn-t3" style="left:920px; top:532px; width:380px; height:91px;"><div class="tg">Example</div><div class="tt">INC-9072 &middot; Isabella Ortiz</div><div class="bd">Newborn whose mother's name was sitting in Address 1. Extraction splits name and street, so matching sees a clean address.</div></div>
+<div class="fn k-proc" id="fn-n4" style="left:470px; top:681px; width:380px; height:108px;"><div class="tg">Standardize</div><div class="tt">Standardize &mdash; for comparison only</div><div class="bd">Case, spacing, punctuation; Street&rarr;St, Avenue&rarr;Ave, Boulevard&rarr;Blvd, Apartment&rarr;Unit, Drive&rarr;Dr, Road&rarr;Rd. Never invents a value &mdash; the raw value is what is shown and written.</div></div>
+<div class="fn k-dec" id="fn-d2" style="left:470px; top:883px; width:380px; height:162px;"><div class="tg">Decision</div><div class="tt">Do all 6 data-quality checks pass?</div><div class="bd"><ol class='fl-ol'><li>First and last name are not both blank</li><li>CIN present &mdash; or, if CIN is blank, a usable DOB</li><li>DOB is a real date, YYYY-MM-DD, 1900&ndash;2026</li><li>Aid code is a recognised DHCS code (M1 M2 M3 A1 A2 P1 P2)</li><li>Eligibility is Active or Terminated</li><li>Not a byte-for-byte repeat of a transaction already in this file</li></ol></div></div>
+<div class="fn k-stop" id="fn-o2" style="left:920px; top:900px; width:380px; height:127px;"><div class="tg">Category</div><div class="tt">DATA QUALITY ERROR</div><div class="bd">Tier: <b>Gate</b>. High priority, escalated. <b>Never auto-resolved &mdash; even in Full Automation.</b> A person corrects the value and resubmits; the record re-enters this gate. <span class='ex'>e.g. INC-9093 invalid date, INC-9095 invalid aid code</span></div></div>
+<div class="fn k-auto" id="fn-x1" style="left:20px; top:1139px; width:380px; height:128px;"><div class="tg">Tier 1b &middot; ID crosswalk</div><div class="tt">Linked to the golden record</div><div class="bd">Deterministic, no score needed. The old CIN is <b>never re-applied</b> &mdash; the current CIN is kept. Shown as &ldquo;ID match&rdquo;, never as a fake 100%. <span class='ex'>e.g. INC-9582 Grace Bennett (county reissued her CIN)</span> &rarr; <span class='go'>F</span></div></div>
+<div class="fn k-dec" id="fn-d3" style="left:470px; top:1141px; width:380px; height:124px;"><div class="tg">Tier 1b check</div><div class="tt">Is the incoming CIN a superseded or merged CIN in the Master Member Index?</div><div class="bd">Looks up every member's ID history: <i>prior</i> CINs (county reissue, DHCS update) and CINs of records merged away. <i>Known-incorrect</i> values are never used.</div></div>
+<div class="fn k-proc" id="fn-n5" style="left:470px; top:1317px; width:380px; height:230px;"><div class="tg">Tier 1a + Tier 2</div><div class="tt">Weighted score against every MemberMaster member</div><div class="bd"><table class='fl-w'><tr><td>CIN</td><td>40</td><td>exact</td></tr><tr><td>Last name</td><td>25</td><td>fuzzy</td></tr><tr><td>First name</td><td>15</td><td>fuzzy</td></tr><tr><td>Date of birth</td><td>15</td><td>exact</td></tr><tr><td>Address</td><td>5</td><td>fuzzy</td></tr><tr><td>Gender</td><td>0</td><td>exact &middot; captured</td></tr></table>Fuzzy = bigram similarity on standardized text; a field counts as <b>matched at &ge; 82%</b>. Top 4 candidates kept. Weights are editable on Matching Configuration.</div></div>
+<div class="fn k-note" id="fn-t5" style="left:920px; top:1354px; width:380px; height:156px;"><div class="tg">Worked scores</div><div class="tt">How the points add up</div><div class="bd">CIN + first + last + DOB + address = <b>100%</b> (INC-9001)<br>Same but address moved = <b>98%</b> (INC-9010)<br>CIN + first + DOB + address, new last name = <b>75%</b> (INC-9581)<br>Names + DOB + address, CIN one digit off = <b>60%</b> (INC-9526)<br>Last name + DOB + address only = <b>45%</b> (INC-9580)<br>CIN alone = <b>40%</b></div></div>
+<div class="fn k-note" id="fn-t5b" style="left:20px; top:1370px; width:380px; height:124px;"><div class="tg">Tier 1a</div><div class="tt">Current identifier</div><div class="bd">When the incoming CIN equals the candidate's <b>current</b> CIN the case is labelled Tier 1a &mdash; the same straight lookup the health plan's stored procedure runs today. CIN alone is 40 points, so names and DOB must agree too before anything auto-applies.</div></div>
+<div class="fn k-dec" id="fn-d4" style="left:470px; top:1597px; width:380px; height:91px;"><div class="tg">Decision</div><div class="tt">What is the best candidate's score?</div><div class="bd">Thresholds (editable): <b>&ge; 80%</b> auto-process band &middot; <b>50&ndash;80%</b> review band &middot; <b>&lt; 50%</b> no confident match.</div></div>
+<div class="fn k-dec" id="fn-d5" style="left:20px; top:1738px; width:380px; height:108px;"><div class="tg">Below 50% &middot; Tier 1b</div><div class="tt">Does the staged <span class='mono'>refQ4LinkedId</span> name an existing (or merged) HS ID?</div><div class="bd">Read from staging. A REF*Q4 naming an ID that was merged away resolves to the Master.</div></div>
+<div class="fn k-dec" id="fn-d6" style="left:470px; top:1754px; width:380px; height:75px;"><div class="tg">80% or more</div><div class="tt">Is the 2nd-best candidate within 5 points?</div><div class="bd">Two members both look right &mdash; the engine refuses to pick.</div></div>
+<div class="fn k-dec" id="fn-d7" style="left:920px; top:1754px; width:380px; height:75px;"><div class="tg">50&ndash;80%</div><div class="tt">Is the 2nd-best candidate also &ge; 50% and within 7 points?</div><div class="bd">A wider gap is required in the review band.</div></div>
+<div class="fn k-auto" id="fn-x2" style="left:20px; top:1896px; width:182px; height:193px;"><div class="tg">Yes &middot; Tier 1b</div><div class="tt">Linked via REF*Q4</div><div class="bd">DHCS named the member, so it links even though demographics scored low. Auto-linked in Full Automation; one-click <i>Link</i> in Guided Review. <span class='ex'>INC-9550 Teresa Park: 31%</span> &rarr; <span class='go'>F</span></div></div>
+<div class="fn k-dec" id="fn-d8" style="left:218px; top:1930px; width:182px; height:124px;"><div class="tg">No</div><div class="tt">Newborn next to an older member?</div><div class="bd">DOB &le; 120 days ago, same county, address &ge; 82% like an older member.</div></div>
+<div class="fn k-proc" id="fn-f1" style="left:470px; top:1938px; width:380px; height:108px;"><div class="tg">F &middot; Field comparison</div><div class="tt">Compare 9 fields with the linked / best member</div><div class="bd">First, last, DOB, gender, CIN, address, county, aid code, eligibility. <b>A blank incoming value means &ldquo;not sent&rdquo;</b> &mdash; never a change, never erases a stored value.</div></div>
+<div class="fn k-person" id="fn-o3" style="left:920px; top:1929px; width:182px; height:127px;"><div class="tg">Yes</div><div class="tt">POSSIBLE DUPLICATE</div><div class="bd">Reviewer chooses which member, or <i>Neither &mdash; create new</i>. <span class='ex'>INC-9526: 60% vs 59.4%</span></div></div>
+<div class="fn k-person" id="fn-o4" style="left:1118px; top:1938px; width:182px; height:110px;"><div class="tg">No</div><div class="tt">MANUAL REVIEW</div><div class="bd">Reviewer confirms identity, then picks fields to apply. <span class='ex'>INC-9581: 75%</span></div></div>
+<div class="fn k-person" id="fn-o5" style="left:20px; top:2155px; width:182px; height:111px;"><div class="tg">Yes</div><div class="tt">POTENTIAL NEW MEMBER + family link</div><div class="bd">Proposed link to the mother. <span class='ex'>INC-9072</span></div></div>
+<div class="fn k-person" id="fn-o6" style="left:218px; top:2139px; width:182px; height:143px;"><div class="tg">No &middot; Tier 3</div><div class="tt">POTENTIAL NEW MEMBER</div><div class="bd">Tier 3 AI (Azure OpenAI, proposed) reasons over the leftovers. <span class='ex'>INC-9580 twin: 45%</span></div></div>
+<div class="fn k-dec" id="fn-d9" style="left:470px; top:2181px; width:380px; height:59px;"><div class="tg">Decision</div><div class="tt">Did any field change?</div><div class="bd"></div></div>
+<div class="fn k-auto" id="fn-o7" style="left:920px; top:2164px; width:380px; height:94px;"><div class="tg">No</div><div class="tt">AUTO IGNORE &middot; no change</div><div class="bd">Nothing to write. <span class='ex'>INC-9001</span></div></div>
+<div class="fn k-note" id="fn-e1" style="left:20px; top:2334px; width:380px; height:91px;"><div class="tg">Explain, never decide</div><div class="tt">CIN Difference Analysis</div><div class="bd">CIN 1&ndash;2 characters off (or two digits swapped): the digit is highlighted. Likely a typo, <b>not proof</b> &mdash; never merged on this alone.</div></div>
+<div class="fn k-dec" id="fn-d10" style="left:470px; top:2342px; width:380px; height:75px;"><div class="tg">Decision</div><div class="tt">Is a changed field protected &mdash; and does the incoming value equal the value a person corrected away?</div><div class="bd"></div></div>
+<div class="fn k-hold" id="fn-o8" style="left:920px; top:2332px; width:380px; height:94px;"><div class="tg">Yes</div><div class="tt">PROTECTED FIELD</div><div class="bd">MemberMaster value kept; the stale DHCS value is held. <span class='ex'>INC-9040 DOB</span></div></div>
+<div class="fn k-note" id="fn-e2" style="left:20px; top:2486px; width:380px; height:91px;"><div class="tg">Explain, never decide</div><div class="tt">Likely name change</div><div class="bd">Same first name, DOB and gender, different last name &rarr; marriage / divorce / adoption. Same person.</div></div>
+<div class="fn k-dec" id="fn-d11" style="left:470px; top:2494px; width:380px; height:75px;"><div class="tg">Decision</div><div class="tt">Does the record carry a conflict note &mdash; two DHCS sources disagree?</div><div class="bd"></div></div>
+<div class="fn k-hold" id="fn-o9" style="left:920px; top:2476px; width:380px; height:110px;"><div class="tg">Yes</div><div class="tt">CONFLICT</div><div class="bd">Neither value is written until someone confirms which source is current. <span class='ex'>INC-9050</span></div></div>
+<div class="fn k-note" id="fn-e3" style="left:20px; top:2638px; width:380px; height:91px;"><div class="tg">Explain, never decide</div><div class="tt">Possible twin</div><div class="bd">Same last name, DOB and address but different first name and CIN (often gender) &rarr; a different person. Kept separate.</div></div>
+<div class="fn k-auto" id="fn-o10" style="left:470px; top:2636px; width:380px; height:94px;"><div class="tg">No</div><div class="tt">AUTO PROCESS</div><div class="bd">Changed fields applied to the member. <span class='ex'>INC-9010 address &middot; INC-9583 termination</span></div></div>
+<div class="fn k-dec" id="fn-d12" style="left:470px; top:2824px; width:380px; height:75px;"><div class="tg">Mode switch</div><div class="tt">Full Automation or Guided Review?</div><div class="bd">One switch on the Dashboard; can be changed at any time.</div></div>
+<div class="fn k-auto" id="fn-m1" style="left:20px; top:2949px; width:380px; height:213px;"><div class="tg">Full Automation</div><div class="tt">The system applies, and flags its judgment calls</div><div class="bd"><ul class='fl-ul'><li>Auto Process &rarr; applied</li><li>Auto Ignore &rarr; acknowledged</li><li>Protected &rarr; MemberMaster value kept &middot; flagged</li><li>Conflict &rarr; nothing overwritten &middot; flagged</li><li>Manual Review &rarr; best candidate applied &middot; flagged</li><li>Possible Duplicate &rarr; higher score attached &middot; flagged</li><li>New Member &rarr; REF*Q4 link, else created &middot; flagged</li><li><b>Data Quality Error &rarr; escalated, left open</b></li></ul>Flagged = <i>Needs Optional Verification</i>.</div></div>
+<div class="fn k-person" id="fn-m2" style="left:920px; top:2976px; width:380px; height:159px;"><div class="tg">Guided Review</div><div class="tt">A person confirms every exception</div><div class="bd"><ul class='fl-ul'><li>Manual Review, Possible Duplicate, Protected, Conflict, New Member and DQ wait in the Reconciliation Queue</li><li>High-confidence Auto Process / Auto Ignore can be bulk-approved in one click</li><li>Same reviewer decision 3&times; &rarr; a rule is <b>suggested</b>; the team approves it on Business Rules before it auto-applies</li></ul></div></div>
+<div class="fn k-proc" id="fn-n6" style="left:470px; top:3212px; width:380px; height:108px;"><div class="tg">Checker agent</div><div class="tt">Second, independent check before a case counts as resolved</div><div class="bd">Proposer agent decides &rarr; Validation agent re-checks the score gap and thresholds. Tier 3 cases are checked by a person.</div></div>
+<div class="fn k-proc" id="fn-n7" style="left:470px; top:3414px; width:380px; height:91px;"><div class="tg">Write</div><div class="tt">Single write path: MCP server &rarr; MemberMaster</div><div class="bd">Every apply &mdash; automatic or by a person &mdash; goes through the same MCP server. No agent writes to MemberMaster directly.</div></div>
+<div class="fn k-proc" id="fn-n8" style="left:470px; top:3555px; width:380px; height:108px;"><div class="tg">Member 360</div><div class="tt">Golden record updated</div><div class="bd">Timeline event with source file and date. A CIN change moves the old CIN to <i>prior</i> in the Master Member Index, so a future file carrying it still links (back to the Tier 1b crosswalk check).</div></div>
+<div class="fn k-dec" id="fn-d13" style="left:470px; top:3730px; width:380px; height:75px;"><div class="tg">Decision</div><div class="tt">Is it a termination effective in an earlier month than the file date?</div><div class="bd"></div></div>
+<div class="fn k-alert" id="fn-o11" style="left:920px; top:3713px; width:380px; height:110px;"><div class="tg">Impact alert</div><div class="tt">Retro-termination &rarr; Finance &amp; Claims</div><div class="bd">Months at risk = file month &minus; effective month + 1. One click routes it; the action is logged. <span class='ex'>INC-9583: effective 2026-07-01, received 2026-09-18 &rarr; 3 months</span></div></div>
+<div class="fn k-proc" id="fn-n9" style="left:470px; top:3873px; width:380px; height:91px;"><div class="tg">Audit</div><div class="tt">Audit &amp; History</div><div class="bd">Every action, attributed to <i>System (Automated)</i> or to the person by name &mdash; with rule, before / after value and decision.</div></div>
+<div class="fn k-proc" id="fn-n10" style="left:470px; top:4058px; width:380px; height:110px;"><div class="tg">Duplicate scan</div><div class="tt">Score every pair of members with different CINs</div><div class="bd">Same weighted score as matching. Pairs at <b>&ge; 55%</b> become a Potential Duplicate cluster. <span class='ex'>Elena Silva HS-500105 / HS-500106: 60%</span></div></div>
+<div class="fn k-note" id="fn-o12" style="left:20px; top:4218px; width:380px; height:75px;"><div class="tg">No</div><div class="tt">Not a duplicate &mdash; kept as two members</div><div class="bd">Decision recorded; the pair leaves the list.</div></div>
+<div class="fn k-dec" id="fn-d14" style="left:470px; top:4226px; width:380px; height:59px;"><div class="tg">Reviewer</div><div class="tt">Are these the same person?</div><div class="bd"></div></div>
+<div class="fn k-person" id="fn-n11" style="left:470px; top:4343px; width:380px; height:91px;"><div class="tg">Person</div><div class="tt">Pick the Master record &mdash; never auto-merged</div><div class="bd">Earliest record is recommended. The merge window confirms nothing is dropped.</div></div>
+<div class="fn k-proc" id="fn-n12" style="left:470px; top:4484px; width:380px; height:108px;"><div class="tg">Merge</div><div class="tt">Merge into the Master</div><div class="bd">Duplicate's timeline carried over. Its HS ID and CIN are added to the crosswalk as <i>merged</i>, so a REF*Q4 or CIN naming them links to the Master.</div></div>
+<div class="fn k-dec" id="fn-d15" style="left:470px; top:4668px; width:380px; height:59px;"><div class="tg">Decision</div><div class="tt">Were both IDs active in the same months?</div><div class="bd"></div></div>
+<div class="fn k-alert" id="fn-o13" style="left:920px; top:4642px; width:380px; height:110px;"><div class="tg">Impact alert</div><div class="tt">Duplicate capitation risk &rarr; Finance</div><div class="bd">Overlap months counted; claims under the old ID are re-associated to the Master. <span class='ex'>Elena Silva: 44 months</span></div></div>
+<div class="fn k-dec" id="fn-d16" style="left:470px; top:4818px; width:380px; height:59px;"><div class="tg">Decision</div><div class="tt">Do the coverage spans overlap?</div><div class="bd"></div></div>
+<div class="fn k-person" id="fn-o14" style="left:920px; top:4802px; width:380px; height:91px;"><div class="tg">Analyst</div><div class="tt">Reconcile the spans</div><div class="bd"><b>Continuous</b> (earliest start kept) or <b>split</b> (first span closes the day before the later one). Never automatic; logged; reversible.</div></div>
+<div class="fn k-proc" id="fn-n13" style="left:470px; top:4943px; width:380px; height:91px;"><div class="tg">Safety net</div><div class="tt">Undo merge available</div><div class="bd">Removes only what the merge added, withdraws its alert, and is recorded as a human override.</div></div>
+<div class="fn k-end" id="fn-n14" style="left:330px; top:5128px; width:660px; height:91px;"><div class="tg">Governance Scorecard</div><div class="tt">Decided by system vs person &middot; override rate &middot; verified &middot; merges / undos &middot; open alerts</div><div class="bd">9 guardrails enforced in code &middot; model &amp; rules registry (what runs today vs proposed) &middot; every human override recorded &middot; AI Agent Activity with one MCP write path.</div></div>
+<div class="fl-lbl n" style="left:885px; top:420px">No</div>
+<div class="fl-lbl y" style="left:660px; top:473px">Yes</div>
+<div class="fl-lbl n" style="left:885px; top:964px">No</div>
+<div class="fl-lbl y" style="left:660px; top:1061px">Yes</div>
+<div class="fl-lbl y" style="left:435px; top:1203px">Yes</div>
+<div class="fl-lbl n" style="left:660px; top:1281px">No</div>
+<div class="fl-lbl " style="left:410px; top:1642px">< 50%</div>
+<div class="fl-lbl " style="left:660px; top:1704px">&ge; 80%</div>
+<div class="fl-lbl " style="left:910px; top:1642px">50&ndash;80%</div>
+<div class="fl-lbl y" style="left:111px; top:1862px">Yes</div>
+<div class="fl-lbl n" style="left:309px; top:1862px">No</div>
+<div class="fl-lbl y" style="left:254px; top:2070px">Yes</div>
+<div class="fl-lbl n" style="left:364px; top:2070px">No</div>
+<div class="fl-lbl y" style="left:1011px; top:1845px">Yes</div>
+<div class="fl-lbl n" style="left:1209px; top:1845px">No</div>
+<div class="fl-lbl y" style="left:880px; top:1792px">Yes</div>
+<div class="fl-lbl n" style="left:660px; top:1845px">No</div>
+<div class="fl-lbl n" style="left:885px; top:2210px">No</div>
+<div class="fl-lbl y" style="left:660px; top:2256px">Yes</div>
+<div class="fl-lbl y" style="left:885px; top:2380px">Yes</div>
+<div class="fl-lbl n" style="left:660px; top:2433px">No</div>
+<div class="fl-lbl y" style="left:885px; top:2532px">Yes</div>
+<div class="fl-lbl n" style="left:660px; top:2585px">No</div>
+<div class="fl-lbl " style="left:410px; top:2862px">Full Automation</div>
+<div class="fl-lbl " style="left:910px; top:2862px">Guided Review</div>
+<div class="fl-lbl y" style="left:885px; top:3768px">Yes</div>
+<div class="fl-lbl n" style="left:660px; top:3821px">No</div>
+<div class="fl-lbl n" style="left:435px; top:4256px">No</div>
+<div class="fl-lbl y" style="left:660px; top:4301px">Yes</div>
+<div class="fl-lbl y" style="left:885px; top:4698px">Yes</div>
+<div class="fl-lbl n" style="left:660px; top:4743px">No</div>
+<div class="fl-lbl y" style="left:885px; top:4848px">Yes</div>
+<div class="fl-lbl n" style="left:660px; top:4893px">No</div>
+</div><div class="fl-ref">
+<h2>The 8 outcomes at a glance</h2>
+<table><thead><tr><th>Category</th><th>How a record gets here</th><th>Tier</th><th>Full Automation</th><th>Guided Review</th><th>Demo example</th></tr></thead><tbody>
+<tr><td>Data Quality Error</td><td>Fails any of the 6 gate checks</td><td>Gate</td><td><b>Escalated, left open</b></td><td>Person corrects &amp; resubmits</td><td>INC-9093, INC-9095</td></tr>
+<tr><td>Auto Ignore</td><td>&ge; 80%, clear winner (or a Tier 1b link) and no field differs</td><td>1a / 1b</td><td>Acknowledged</td><td>Bulk-approve</td><td>INC-9001, INC-9582</td></tr>
+<tr><td>Auto Process</td><td>&ge; 80%, clear winner (or a Tier 1b link), fields changed, none protected, no conflict</td><td>1a / 1b</td><td>Applied</td><td>Bulk-approve</td><td>INC-9010, INC-9583</td></tr>
+<tr><td>Protected Field</td><td>A changed field reverts a value a person corrected away</td><td>1a</td><td>MemberMaster value kept &middot; flagged</td><td>Person acknowledges</td><td>INC-9040</td></tr>
+<tr><td>Conflict</td><td>&ge; 80% but two DHCS sources disagree</td><td>1a</td><td>Nothing overwritten &middot; flagged</td><td>Person picks the source</td><td>INC-9050</td></tr>
+<tr><td>Manual Review</td><td>50&ndash;80% with a clear winner</td><td>1a / 2</td><td>Best candidate applied &middot; flagged</td><td>Person confirms identity, then fields</td><td>INC-9581, INC-9030</td></tr>
+<tr><td>Possible Duplicate</td><td>Two candidates too close: within 5 pts (&ge; 80%) or 7 pts (50&ndash;80%)</td><td>2</td><td>Higher score attached &middot; flagged</td><td>Person picks one, or neither</td><td>INC-9526</td></tr>
+<tr><td>Potential New Member</td><td>Best score &lt; 50% and no REF*Q4 link</td><td>3</td><td>Created &middot; flagged</td><td>Person confirms before creating</td><td>INC-9580, INC-9072</td></tr>
+</tbody></table>
+<p class="note"><b>Tier 1b links</b> (REF*Q4 from the staged record, or a prior / merged CIN in the ID crosswalk) skip the score decision and go straight to Field comparison. They end up as Auto Process, Auto Ignore or Protected Field. <b>Flagged</b> means the case appears under <i>Needs Optional Verification</i> on the Reconciliation Queue. <b>Merging two existing members</b> (Step 6) always needs a person, in both modes.</p>
+</div></div></div>
+<script>
+function showPg(n){
+  [1,2].forEach(function(k){ document.getElementById('pg-'+k).hidden = (k!==n); document.getElementById('tab-'+k).className = (k===n?'on':''); });
+  try{ history.replaceState(null,'', n===2 ? '#master-flowchart' : '#'); }catch(e){}
+  window.scrollTo(0,0);
+}
+if(location.hash==='#master-flowchart') showPg(2);
+</script>
+</body>
+</html>
